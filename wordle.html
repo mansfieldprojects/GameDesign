@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #0d0d1a; display: flex; flex-direction: column;
+  align-items: center; min-height: 100vh; padding: 20px 10px 40px;
+  font-family: 'Segoe UI', Arial, sans-serif; color: #fff; user-select: none;
+}
+h1 { font-size: 1.8rem; font-weight: 900; color: #5dd9c1; letter-spacing: 3px; margin-bottom: 4px; margin-top: 10px; }
+#subtitle { color: #336655; font-size: 0.82rem; margin-bottom: 16px; letter-spacing: 1px; }
+#toast {
+  background: #fff; color: #0d0d1a; font-weight: 800;
+  border-radius: 8px; padding: 8px 20px; font-size: 0.9rem;
+  letter-spacing: 1px; min-height: 34px; margin-bottom: 10px;
+  opacity: 0; transition: opacity 0.2s;
+}
+#toast.show { opacity: 1; }
+#grid { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+.row { display: flex; gap: 6px; }
+.tile {
+  width: 58px; height: 58px; border: 2px solid #2a3a3a; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; font-weight: 900; letter-spacing: 0;
+  transition: transform 0.1s;
+}
+.tile.filled { border-color: #5dd9c1; transform: scale(1.05); }
+.tile.correct { background: #3a9e6a; border-color: #3a9e6a; color: #fff; }
+.tile.present { background: #c9a227; border-color: #c9a227; color: #fff; }
+.tile.absent  { background: #2a2a3a; border-color: #2a2a3a; color: #888; }
+.tile.shake { animation: shake 0.4s; }
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}
+}
+.tile.flip { animation: flip 0.5s; }
+@keyframes flip { 0%{transform:rotateX(0)} 50%{transform:rotateX(-90deg)} 100%{transform:rotateX(0)} }
+#keyboard { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.kb-row { display: flex; gap: 5px; }
+.key {
+  height: 52px; min-width: 36px; padding: 0 6px;
+  background: #1e2e30; border: none; border-radius: 6px;
+  color: #fff; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+  letter-spacing: 0.5px; transition: background 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.key:active { opacity: 0.7; }
+.key.wide { min-width: 54px; font-size: 0.75rem; }
+.key.correct { background: #3a9e6a; }
+.key.present { background: #c9a227; }
+.key.absent  { background: #1a1a28; color: #555; }
+#back-btn { margin-top: 20px; color: #224433; font-size: 0.82rem; text-decoration: none; letter-spacing: 1px; }
+#back-btn:hover { color: #5dd9c1; }
+#new-game-btn {
+  margin-top: 14px; background: rgba(93,217,193,0.1);
+  border: 1px solid rgba(93,217,193,0.3); color: #5dd9c1;
+  border-radius: 20px; padding: 8px 22px; font-size: 0.85rem;
+  font-weight: 700; cursor: pointer; display: none;
+}
+#new-game-btn:hover { background: rgba(93,217,193,0.22); }
+</style>
+</head>
+<body>
+<h1>WORDLE</h1>
+<p id="subtitle">Guess the 5-letter word in 6 tries</p>
+<div id="toast"></div>
+<div id="grid"></div>
+<div id="keyboard"></div>
+<button id="new-game-btn">🔄 New Word</button>
+<a href="index.html" id="back-btn">← Back to Game Hub</a>
+
+<script>
+const WORDS = ["ABOUT","ABOVE","ABUSE","ACTOR","ACUTE","ADMIT","ADOPT","ADULT","AFTER","AGAIN","AGENT","AGREE","AHEAD","ALARM","ALBUM","ALERT","ALGAE","ALIEN","ALIGN","ALIKE","ALIVE","ALLEY","ALLOW","ALONE","ALONG","ALOUD","ALTER","ANGEL","ANGER","ANGLE","ANGRY","ANIME","ANKLE","ANNEX","ANNOY","ANTIC","ANVIL","APART","APPLE","APPLY","APTLY","ARENA","ARGUE","ARISE","ARRAY","ARROW","ARSON","ASIDE","ASSET","ATLAS","ATTIC","AUDIO","AUDIT","AVAIL","AVOID","AWAKE","AWARD","AWARE","AWFUL","BADLY","BASIC","BASIN","BASIS","BATCH","BEACH","BEARD","BEAST","BEGIN","BEING","BELOW","BENCH","BIRCH","BIRTH","BLACK","BLADE","BLAME","BLAND","BLANK","BLAZE","BLEAK","BLEND","BLESS","BLIND","BLINK","BLISS","BLOCK","BLOOD","BLOOM","BLOWN","BOARD","BOOST","BOOTH","BOUND","BRAIN","BRAND","BRAVE","BREAD","BREAK","BRICK","BRIDE","BRIEF","BRING","BROAD","BROOK","BROWN","BRUSH","BUILD","BUILT","BURST","BUYER","CABIN","CACHE","CANNY","CARRY","CATCH","CAUSE","CAVES","CEASE","CHAIN","CHALK","CHAMP","CHAOS","CHARM","CHART","CHASE","CHEAP","CHECK","CHEER","CHESS","CHEST","CHIEF","CHILD","CHILL","CHIPS","CHOIR","CIVIC","CIVIL","CLAIM","CLASH","CLASS","CLEAN","CLEAR","CLERK","CLICK","CLIFF","CLIMB","CLING","CLOCK","CLONE","CLOSE","CLOUD","CLOWN","COACH","COAST","COBRA","COMET","COMIC","CORAL","COUNT","COURT","COVER","CRAFT","CRANE","CRASH","CRAZY","CREAM","CREEK","CREEP","CRISP","CROSS","CROWD","CROWN","CRUSH","CRUST","CYCLE","DAILY","DANCE","DEALS","DEATH","DEBUG","DELAY","DELTA","DENSE","DEPOT","DEPTH","DEVIL","DIRTY","DISCO","DIVER","DIZZY","DODGE","DOING","DONOR","DOUBT","DOUGH","DRAFT","DRAIN","DRAMA","DRANK","DREAM","DRESS","DRIED","DRIVE","DRONE","DROVE","DROWN","DRUNK","DWARF","EAGER","EAGLE","EARLY","EARTH","EIGHT","ELITE","EMPTY","ENDED","ENEMY","ENJOY","ENTER","ENTRY","EQUAL","ERROR","ERUOT","ESSAY","EVENT","EXACT","EXIST","EXTRA","FABLE","FAINT","FAIRY","FAITH","FALSE","FANCY","FATAL","FAULT","FEAST","FENCE","FEVER","FIBER","FIELD","FIERY","FIFTH","FIFTY","FIGHT","FINAL","FIRST","FIXED","FIZZY","FLAME","FLARE","FLASH","FLEET","FLESH","FLIES","FLING","FLOAT","FLOOD","FLOOR","FLOUR","FLUID","FLUNK","FLUTE","FOCUS","FORCE","FORGE","FORTH","FORUM","FOUND","FRAME","FRANK","FRAUD","FRESH","FRONT","FROST","FROZE","FRUIT","FULLY","FUNNY","GLARE","GLASS","GLEAM","GLIDE","GLOAT","GLOOM","GLORY","GLOVE","GLYPH","GNOME","GRACE","GRADE","GRAIN","GRAND","GRANT","GRASP","GRASS","GRAVE","GREAT","GREED","GREEN","GREET","GRIEF","GRILL","GROAN","GROUP","GROVE","GROWL","GUARD","GUISE","GUSTO","HABIT","HAPPY","HARSH","HEART","HEAVY","HEDGE","HEIST","HELIX","HENCE","HERBS","HERON","HILLS","HINGE","HIPPO","HOIST","HOLLY","HOMER","HONOR","HORSE","HOTEL","HOVER","HOWDY","HUMAN","HUMID","HUMOR","HYPER","IDEAL","IMAGE","IMPLY","INDEX","INDIE","INNER","INPUT","IRONY","ISSUE","IVORY","JAZZY","JEWEL","JOKER","JUDGE","JUICE","JUICY","JUMBO","KNACK","KNEEL","KNIFE","KNOCK","KNOWN","LASER","LATER","LAYER","LEARN","LEAST","LEGAL","LEMON","LEVEL","LIGHT","LINEN","LINGO","LIVER","LODGE","LOGIC","LONER","LUNGE","LUSTY","LYING","MAGIC","MAKER","MAPLE","MARCH","MATCH","MATHS","MAYOR","MEDAL","MEDIA","MERCY","MERIT","MERGE","MERRY","METAL","MINOR","MINUS","MIRTH","MIXER","MONEY","MONTH","MORAL","MOUNT","MOUSE","MOUTH","MOVIE","MUSIC","NAIVE","NASTY","NAVAL","NERVE","NEVER","NIGHT","NINJA","NOBLE","NOISE","NORTH","NOTCH","NOVEL","NURSE","NYMPH","OCEAN","OFFER","OLIVE","ONSET","OPERA","ORBIT","ORDER","OUTER","OUGHT","OXIDE","OZONE","PAINT","PANEL","PANIC","PAPER","PARTY","PASTA","PATCH","PAUSE","PEACE","PEACH","PENNY","PERCH","PETTY","PHASE","PIANO","PILOT","PIXEL","PIZZA","PLACE","PLAID","PLAIN","PLANE","PLANT","PLAZA","PLEAD","PLUCK","PLUME","PLUMP","POISE","POLAR","POSED","POWER","PRESS","PRICE","PRIDE","PRIME","PRIOR","PRIZE","PROBE","PROSE","PROXY","PSALM","PUPIL","PURGE","QUEEN","QUERY","QUEST","QUEUE","QUICK","QUIET","QUOTA","QUOTE","RADAR","RADIO","RAMEN","RANCH","RANGE","RAPID","RAVEN","REACH","READY","REALM","REBEL","RECUT","REFER","REIGN","RELAX","RELAY","REMIX","REPAY","RIVAL","RIVER","RIVET","ROBOT","ROCKY","ROUGE","ROUGH","ROUND","ROYAL","RUGBY","RULER","RUSTY","SAINT","SALAD","SAUCE","SCALE","SCARE","SCENE","SCORE","SCOUT","SEIZE","SENSE","SEVEN","SHADE","SHAKE","SHALL","SHAME","SHAPE","SHARE","SHARK","SHARP","SHEEN","SHEER","SHIFT","SHINE","SHIRT","SHOCK","SHORE","SHORT","SHOUT","SHOWY","SIDED","SIEGE","SIGMA","SKILL","SKULL","SLICE","SLIDE","SLIME","SLOPE","SLOTH","SLUMP","SMART","SMASH","SMELT","SMILE","SMOKE","SNAIL","SNAKE","SOLAR","SOLID","SOLVE","SORRY","SOUND","SOUTH","SPACE","SPADE","SPARE","SPARK","SPAWN","SPEAR","SPECK","SPEND","SPENT","SPICE","SPILL","SPINE","SPITE","SPLAT","SPLIT","SPOKE","SPOON","SPORT","SQUAD","STACK","STAFF","STAGE","STAND","STARK","START","STASH","STATE","STEEL","STEEP","STEER","STICK","STIFF","STILL","STOCK","STOMP","STONE","STORM","STORY","STRAP","STRAW","STRAY","STRIP","STUCK","STUDY","STUMP","STYLE","SUGAR","SUITE","SUPER","SURGE","SWAMP","SWEAR","SWEAT","SWEEP","SWEET","SWEPT","SWIFT","SWING","SWORD","SYRUP","TABOO","TEACH","TEARS","TENSE","TENTH","THEME","THICK","THING","THINK","THORN","THOSE","THREE","THREW","THROB","THROW","TIGER","TIGHT","TIMER","TIRED","TITLE","TODAY","TOTAL","TOUGH","TOWER","TOWEL","TOXIC","TRACE","TRACK","TRADE","TRAIL","TRAIN","TRAIT","TRASH","TREAT","TREND","TRIAL","TRIBE","TRIED","TROLL","TROOP","TROVE","TRUCK","TRULY","TRUST","TRUTH","TULIP","TUMOR","TUNER","TWEAK","TWICE","TWIST","ULTRA","UNCLE","UNDER","UNFED","UNFIT","UNION","UNITE","UNTIL","UPSET","USAGE","USHER","UTTER","VAGUE","VALID","VALUE","VALVE","VAULT","VERSE","VIGOR","VIRAL","VIRUS","VISIT","VISTA","VITAL","VIVID","VOCAB","VOICE","VOTER","VOWED","WACKY","WASTE","WATCH","WATER","WEAVE","WEIRD","WHEAT","WHEEL","WHERE","WHICH","WHILE","WHITE","WHOLE","WHOSE","WITCH","WOMAN","WORLD","WORRY","WORTH","WOULD","WRATH","WRITE","WRONG","YACHT","YIELD","YOUNG","YOUTH","ZAPPY","ZEBRA","ZESTY","ZING"];
+
+const KB_LAYOUT = [
+  ['Q','W','E','R','T','Y','U','I','O','P'],
+  ['A','S','D','F','G','H','J','K','L'],
+  ['ENTER','Z','X','C','V','B','N','M','⌫']
+];
+
+let target, guesses, current, gameOver;
+let keyStates = {};
+
+function newGame() {
+  target = WORDS[Math.floor(Math.random() * WORDS.length)];
+  guesses = []; current = ''; gameOver = false; keyStates = {};
+  renderGrid(); renderKeyboard();
+  document.getElementById('new-game-btn').style.display = 'none';
+  hideToast();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (let r = 0; r < 6; r++) {
+    const row = document.createElement('div'); row.className = 'row';
+    for (let c = 0; c < 5; c++) {
+      const tile = document.createElement('div'); tile.className = 'tile';
+      tile.id = `t-${r}-${c}`;
+      const guess = guesses[r] || '';
+      const ch = r < guesses.length ? guess[c] : (r === guesses.length ? current[c] : '');
+      if (ch) { tile.textContent = ch; }
+      if (r < guesses.length) {
+        tile.classList.add(['absent','present','correct'][getScore(guess,c)]);
+      } else if (r === guesses.length && ch) {
+        tile.classList.add('filled');
+      }
+      row.appendChild(tile);
+    }
+    grid.appendChild(row);
+  }
+}
+
+function getScore(guess, pos) {
+  if (guess[pos] === target[pos]) return 2;
+  const targetArr = target.split('');
+  const guessArr = guess.split('');
+  // Mark exact matches
+  const remaining = targetArr.map((ch,i) => guessArr[i]===ch ? null : ch);
+  // Check if letter exists somewhere
+  if (remaining.includes(guess[pos])) {
+    // Only mark present if not already "used" by an earlier exact match
+    let used = 0;
+    for (let i = 0; i < pos; i++) {
+      if (guessArr[i] === guess[pos] && targetArr[i] !== guess[pos]) used++;
+    }
+    const available = remaining.filter(ch => ch === guess[pos]).length;
+    return used < available ? 1 : 0;
+  }
+  return 0;
+}
+
+function renderKeyboard() {
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = '';
+  KB_LAYOUT.forEach(row => {
+    const rowEl = document.createElement('div'); rowEl.className = 'kb-row';
+    row.forEach(k => {
+      const btn = document.createElement('button'); btn.className = 'key';
+      if (k === 'ENTER' || k === '⌫') btn.classList.add('wide');
+      btn.textContent = k; btn.dataset.key = k;
+      if (keyStates[k]) btn.classList.add(keyStates[k]);
+      btn.addEventListener('click', () => handleKey(k));
+      rowEl.appendChild(btn);
+    });
+    kb.appendChild(rowEl);
+  });
+}
+
+function updateKeyStates(guess) {
+  for (let i = 0; i < 5; i++) {
+    const ch = guess[i];
+    const score = getScore(guess, i);
+    const state = ['absent','present','correct'][score];
+    if (!keyStates[ch] || score > ['absent','present','correct'].indexOf(keyStates[ch])) {
+      keyStates[ch] = state;
+    }
+  }
+}
+
+function handleKey(key) {
+  if (gameOver) return;
+  if (key === '⌫' || key === 'Backspace') {
+    current = current.slice(0,-1);
+  } else if (key === 'ENTER' || key === 'Enter') {
+    if (current.length < 5) { showToast('Not enough letters'); shakeRow(guesses.length); return; }
+    if (!WORDS.includes(current)) { showToast('Not in word list'); shakeRow(guesses.length); return; }
+    const guess = current;
+    guesses.push(guess); current = '';
+    updateKeyStates(guess);
+    renderGrid();
+    renderKeyboard();
+    if (guess === target) {
+      gameOver = true;
+      const msgs = ['Genius!','Magnificent!','Impressive!','Splendid!','Great!','Phew!'];
+      setTimeout(() => { showToast(msgs[guesses.length-1] || 'Nice!'); document.getElementById('new-game-btn').style.display='block'; }, 400);
+    } else if (guesses.length === 6) {
+      gameOver = true;
+      setTimeout(() => { showToast(target); document.getElementById('new-game-btn').style.display='block'; }, 400);
+    }
+  } else if (/^[A-Z]$/.test(key) && current.length < 5) {
+    current += key;
+  }
+  renderGrid();
+}
+
+function shakeRow(r) {
+  for (let c = 0; c < 5; c++) {
+    const t = document.getElementById(`t-${r}-${c}`);
+    if (t) { t.classList.add('shake'); t.addEventListener('animationend', () => t.classList.remove('shake'), {once:true}); }
+  }
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+function hideToast() { document.getElementById('toast').classList.remove('show'); }
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Backspace') handleKey('Backspace');
+  else if (e.key === 'Enter') handleKey('Enter');
+  else if (/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
+});
+
+document.getElementById('new-game-btn').addEventListener('click', newGame);
+newGame();
+</script>
+</body>
+</html>

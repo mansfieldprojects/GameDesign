@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Play 8 — Golf Card Game</title>
+<style>
+/* ── Reset & Base ── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0f4c1e;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,0.03) 0%, transparent 60%),
+    radial-gradient(circle at 80% 80%, rgba(0,0,0,0.2) 0%, transparent 60%);
+  min-height: 100vh;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 10px 40px;
+}
+#app { width: 100%; max-width: 680px; }
+
+/* ── Typography ── */
+h1 { font-size: 2.4rem; font-weight: 900; letter-spacing: 2px; color: #ffd700; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+h2 { font-size: 1.6rem; font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-block;
+  padding: 11px 28px;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .1s, box-shadow .1s, opacity .1s;
+  letter-spacing: .5px;
+}
+.btn:hover  { transform: scale(1.04); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.btn-gold  { background: linear-gradient(135deg,#c8a000,#ffd700); color: #1a1000; box-shadow: 0 4px 14px rgba(200,160,0,.4); }
+.btn-green { background: linear-gradient(135deg,#1a7a30,#2eb84a); color: #fff; box-shadow: 0 4px 14px rgba(30,120,50,.4); }
+.btn-red   { background: linear-gradient(135deg,#a01020,#e03050); color: #fff; box-shadow: 0 4px 14px rgba(180,30,50,.4); }
+.btn-gray  { background: #334; color: #ccc; }
+.btn-sm    { padding: 7px 16px; font-size: .85rem; }
+.btn-lg    { padding: 14px 42px; font-size: 1.15rem; }
+
+/* ════════════════════════════════
+   SETUP SCREEN
+════════════════════════════════ */
+.setup-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 40px 20px;
+  text-align: center;
+}
+.setup-screen .subtitle { color: #9fc; font-size: 1rem; margin-top: -18px; letter-spacing: 1px; }
+.setup-box {
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  padding: 30px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.field-label { font-size: .8rem; letter-spacing: 2px; text-transform: uppercase; color: #9fc; margin-bottom: 8px; }
+.count-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.count-btn {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.07);
+  color: #ccc;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .15s;
+}
+.count-btn:hover   { border-color: #ffd700; color: #ffd700; }
+.count-btn.active  { background: #ffd700; border-color: #ffd700; color: #1a1000; }
+.name-grid { display: flex; flex-direction: column; gap: 10px; }
+.name-row { display: flex; align-items: center; gap: 10px; }
+.name-row label { font-size: .8rem; color: #9fc; width: 64px; text-align: right; flex-shrink: 0; }
+.name-row input {
+  flex: 1;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px;
+  color: #fff;
+  padding: 8px 12px;
+  font-size: .95rem;
+  outline: none;
+}
+.name-row input:focus { border-color: #ffd700; }
+
+/* ════════════════════════════════
+   PASS SCREEN
+════════════════════════════════ */
+.pass-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  gap: 20px;
+  text-align: center;
+}
+.pass-screen .pass-label { font-size: 1rem; color: #9fc; letter-spacing: 2px; text-transform: uppercase; }
+.pass-screen h2 { font-size: 2.2rem; color: #ffd700; }
+.pass-screen .pass-info { color: #aaa; font-size: .9rem; max-width: 300px; line-height: 1.6; }
+
+/* ════════════════════════════════
+   INITIAL FLIP SCREEN
+════════════════════════════════ */
+.flip-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 24px 10px;
+  text-align: center;
+}
+.flip-screen .instruction { color: #9fc; font-size: .95rem; }
+.flips-needed {
+  background: rgba(255,215,0,0.15);
+  border: 1px solid rgba(255,215,0,0.3);
+  border-radius: 8px;
+  padding: 8px 20px;
+  color: #ffd700;
+  font-size: .9rem;
+}
+
+/* ════════════════════════════════
+   CARD STYLES
+════════════════════════════════ */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 72px);
+  grid-template-rows: repeat(2, 100px);
+  gap: 8px;
+  justify-content: center;
+}
+.card {
+  width: 72px;
+  height: 100px;
+  border-radius: 8px;
+  position: relative;
+  cursor: default;
+  transition: transform .15s, box-shadow .15s;
+  user-select: none;
+}
+.card.clickable { cursor: pointer; }
+.card.clickable:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+.card.selected  { transform: translateY(-8px); box-shadow: 0 0 0 3px #ffd700, 0 8px 24px rgba(255,215,0,0.4); }
+.card.highlighted { box-shadow: 0 0 0 2px #4cf, 0 4px 16px rgba(60,200,255,0.3); }
+
+/* Face-down card */
+.card-back {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1a3a8a 0%, #2a5ace 50%, #1a3a8a 100%);
+  border: 2px solid rgba(255,255,255,0.15);
+  position: relative;
+  overflow: hidden;
+}
+.card-back::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1.5px solid rgba(255,255,255,0.2);
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    rgba(255,255,255,0.04) 4px,
+    rgba(255,255,255,0.04) 8px
+  );
+}
+
+/* Face-up card */
+.card-face {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: #fff;
+  border: 2px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 5px;
+  position: relative;
+}
+.card-face.red  { color: #cc2222; }
+.card-face.black{ color: #111; }
+.card-rank-top  { font-size: .78rem; font-weight: 900; line-height: 1; }
+.card-rank-top span { display: block; font-size: .65rem; }
+.card-rank-bot  { font-size: .78rem; font-weight: 900; line-height: 1; transform: rotate(180deg); align-self: flex-end; }
+.card-rank-bot span { display: block; font-size: .65rem; }
+.card-center    { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; pointer-events: none; }
+.card-value-badge {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: rgba(0,0,0,0.08);
+  border-radius: 3px;
+  font-size: .62rem;
+  padding: 1px 3px;
+  font-weight: 700;
+}
+.card-matched {
+  background: linear-gradient(135deg,#e8ffe8,#c0ffc0);
+  border-color: #44aa44;
+}
+.card-matched .card-value-badge { background: rgba(0,100,0,0.15); color: #116611; }
+
+/* Pair indicator line between matched column cards */
+.pair-indicator {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 8px;
+  background: #44aa44;
+  margin: 0 auto;
+}
+
+/* ════════════════════════════════
+   GAME SCREEN
+════════════════════════════════ */
+.game-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 8px;
+}
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0,0,0,0.3);
+  border-radius: 10px;
+  padding: 10px 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.game-header .player-name { font-size: 1.15rem; font-weight: 700; color: #ffd700; }
+.game-header .turn-info   { font-size: .8rem; color: #9fc; }
+.game-header .known-score {
+  font-size: .85rem;
+  background: rgba(255,215,0,0.1);
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: #ffd700;
+}
+
+.draw-area {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.pile-label { font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; color: #9fc; text-align: center; margin-bottom: 4px; }
+.pile-wrapper { display: flex; flex-direction: column; align-items: center; }
+.deck-count  { font-size: .72rem; color: #9fc; margin-top: 4px; }
+.draw-arrow  { color: #9fc; font-size: 1.2rem; }
+.drawn-card-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,215,0,0.08);
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+.drawn-label { font-size: .75rem; color: #ffd700; text-transform: uppercase; letter-spacing: 1px; }
+
+.status-bar {
+  background: rgba(0,0,0,0.3);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: .88rem;
+  color: #cfc;
+  text-align: center;
+  min-height: 36px;
+}
+.status-bar.warning { color: #ffb060; }
+.status-bar.info    { color: #6cf; }
+
+/* ════════════════════════════════
+   CARD VALUE LEGEND
+════════════════════════════════ */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  background: rgba(0,0,0,0.28);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: .75rem;
+  align-items: center;
+  justify-content: center;
+}
+.legend-title { color: #9fc; text-transform: uppercase; letter-spacing: 1px; font-size: .65rem; margin-right: 4px; }
+.lv { font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: .78rem; }
+.lv-num  { background: rgba(255,255,255,0.08); color: #fff; }
+.lv-jack { background: rgba(255,80,80,0.18);   color: #ff8080; }
+.lv-face { background: rgba(180,180,180,0.12); color: #bbb; }
+.lv-pair { background: rgba(60,220,120,0.15);  color: #4fd; }
+
+/* ════════════════════════════════
+   PEEK SCREEN (card reveal)
+════════════════════════════════ */
+.peek-banner {
+  background: rgba(255,215,0,0.12);
+  border: 1px solid rgba(255,215,0,0.35);
+  border-radius: 10px;
+  padding: 12px 18px;
+  text-align: center;
+  color: #ffd700;
+  font-size: .95rem;
+  line-height: 1.6;
+}
+.peek-banner strong { font-size: 1.15rem; }
+.peek-banner .peek-val { font-size: .82rem; color: #ccc; margin-top: 2px; }
+.peek-reveal-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.peek-card-spotlight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.peek-card-spotlight .card { transform: scale(1.15); box-shadow: 0 0 0 3px #ffd700, 0 8px 28px rgba(255,215,0,0.35); }
+
+.grid-label {
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #9fc;
+  text-align: center;
+}
+.grid-with-pairs { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; }
+.pair-connectors { display: grid; grid-template-columns: repeat(4,72px); gap: 8px; justify-content: center; height: 8px; }
+.pair-connector { display: flex; justify-content: center; }
+
+.action-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* ════════════════════════════════
+   SCOREBOARD (in-game)
+════════════════════════════════ */
+.scoreboard-mini {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.score-chip {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: .78rem;
+  color: #aaa;
+}
+.score-chip.current { border-color: rgba(255,215,0,0.4); color: #ffd700; }
+.score-chip .chip-name { font-weight: 700; }
+
+/* ════════════════════════════════
+   RESULTS SCREEN
+════════════════════════════════ */
+.results-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 30px 16px;
+}
+.results-screen h1 { font-size: 2rem; }
+.winner-badge {
+  background: linear-gradient(135deg,#c8a000,#ffd700);
+  color: #1a1000;
+  border-radius: 40px;
+  padding: 10px 28px;
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.results-table {
+  width: 100%;
+  max-width: 500px;
+  border-collapse: collapse;
+}
+.results-table th {
+  background: rgba(0,0,0,0.4);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #9fc;
+}
+.results-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  font-size: .95rem;
+}
+.results-table tr.winner td { color: #ffd700; font-weight: 700; }
+.results-table tr:hover td  { background: rgba(255,255,255,0.04); }
+.rank-cell { font-weight: 900; font-size: 1.1rem; }
+
+.final-hands { display: flex; flex-direction: column; gap: 20px; width: 100%; }
+.final-hand-box {
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 16px;
+}
+.final-hand-box h3 { margin-bottom: 12px; font-size: .9rem; color: #9fc; display: flex; justify-content: space-between; }
+.final-hand-box h3 span { color: #ffd700; }
+
+/* ════════════════════════════════
+   CARD BACK THEME INPUT
+════════════════════════════════ */
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.theme-row input {
+  flex: 1;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px;
+  color: #fff;
+  padding: 8px 12px;
+  font-size: .95rem;
+  outline: none;
+  transition: border-color .15s;
+}
+.theme-row input:focus { border-color: #ffd700; }
+.theme-row input::placeholder { color: rgba(255,255,255,0.35); }
+.card-back-preview {
+  flex-shrink: 0;
+  width: 46px;
+  height: 64px;
+  border-radius: 6px;
+  border: 2px solid rgba(255,255,255,0.2);
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, #1a3a8a 0%, #2a5ace 50%, #1a3a8a 100%);
+  transition: border-color .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-back-preview.has-custom { border-color: rgba(255,215,0,0.5); }
+.card-back-preview.generating { border-color: rgba(100,200,255,0.6); }
+
+/* Spinner */
+@keyframes cb-spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+.cb-spinner {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 20px; height: 20px;
+  border: 2px solid rgba(255,255,255,0.15);
+  border-top-color: #4cf;
+  border-radius: 50%;
+  animation: cb-spin .7s linear infinite;
+  transform: translate(-50%,-50%);
+}
+
+/* Status text below theme row */
+.theme-status {
+  font-size: .72rem;
+  margin-top: 5px;
+  min-height: 16px;
+  color: #888;
+  transition: color .2s;
+}
+.theme-status.ok       { color: #6cf; }
+.theme-status.done     { color: #4fd; }
+.theme-status.err      { color: #f88; }
+
+/* Custom card back — suppress default diagonal pattern */
+.card-back.custom::after { content: none; }
+
+/* ── Misc ── */
+.divider { border: none; border-top: 1px solid rgba(255,255,255,0.1); width: 100%; }
+.rules-hint {
+  background: rgba(0,0,0,0.2);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: .78rem;
+  color: #9fc;
+  line-height: 1.8;
+  max-width: 420px;
+  text-align: left;
+}
+.rules-hint strong { color: #ffd700; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  CARD UTILITIES
+// ═══════════════════════════════════════════════
+const SUITS      = ['H','D','C','S'];
+const RANKS      = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUIT_SYM   = { H:'♥', D:'♦', C:'♣', S:'♠' };
+const SUIT_COLOR = { H:'red', D:'red', C:'black', S:'black' };
+
+function cardValue(rank) {
+  if (rank === 'A')                return 1;
+  if (rank === 'J')                return -2;
+  if (rank === 'Q' || rank === 'K') return 0;
+  return parseInt(rank, 10);
+}
+
+function createDeck() {
+  const d = [];
+  for (const s of SUITS)
+    for (const r of RANKS)
+      d.push({ suit: s, rank: r, faceUp: false });
+  return shuffle(d);
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Score one player's 8-card hand (indices 0-3 = top row, 4-7 = bottom row)
+function calcScore(cards, countHidden = false) {
+  let score = 0;
+  for (let col = 0; col < 4; col++) {
+    const top = cards[col];
+    const bot = cards[col + 4];
+    const topVal = (top.faceUp || countHidden) ? cardValue(top.rank) : 0;
+    const botVal = (bot.faceUp || countHidden) ? cardValue(bot.rank) : 0;
+    if (countHidden && top.rank === bot.rank) {
+      // matched pair = 0
+    } else if (countHidden) {
+      score += topVal + botVal;
+    } else {
+      // visible-only partial score
+      if (top.faceUp && bot.faceUp && top.rank === bot.rank) {
+        // pair — 0
+      } else {
+        if (top.faceUp) score += cardValue(top.rank);
+        if (bot.faceUp) score += cardValue(bot.rank);
+      }
+    }
+  }
+  return score;
+}
+
+// ═══════════════════════════════════════════════
+//  CARD BACK GENERATOR
+// ═══════════════════════════════════════════════
+
+function strHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h, 33) ^ s.charCodeAt(i);
+  return h >>> 0;
+}
+
+function mkRng(seed) {
+  let s = seed | 1;
+  return () => { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s >>> 0) / 0x100000000; };
+}
+
+// Keyword → { hue, sat, pattern }
+const THEMES = {
+  fire:['flames',15,90], flame:['flames',15,90], lava:['flames',5,95], hot:['flames',20,85], inferno:['flames',10,95],
+  ocean:['waves',210,80], sea:['waves',200,80], water:['waves',205,75], wave:['waves',215,78], river:['waves',195,72],
+  galaxy:['stars',270,80], space:['stars',240,60], cosmos:['stars',260,75], nebula:['stars',290,80], star:['stars',250,70], night:['stars',230,50],
+  forest:['nature',120,70], jungle:['nature',130,75], leaf:['nature',115,70], tree:['nature',118,68], grass:['nature',110,65],
+  crystal:['crystal',190,60], ice:['crystal',200,40], snow:['crystal',215,25], diamond:['crystal',210,30], gem:['crystal',160,70],
+  magic:['magic',280,80], wizard:['magic',260,75], spell:['magic',290,78], mystic:['magic',275,76], witch:['magic',285,80],
+  gold:['gems',45,90], treasure:['gems',40,85], pirate:['gems',30,80], coin:['gems',48,88],
+  sunset:['sky',20,80], sunrise:['sky',30,82], sky:['sky',210,70], cloud:['sky',220,40], dawn:['sky',25,75],
+  candy:['candy',330,80], bubblegum:['candy',320,85], sweet:['candy',340,75], cotton:['candy',315,70],
+  blood:['flames',0,95], poison:['nature',140,90], rust:['flames',18,60], bronze:['gems',35,70],
+  void:['stars',260,20], shadow:['stars',250,10], dark:['stars',240,15],
+};
+
+function findTheme(text) {
+  const words = text.toLowerCase().split(/\W+/);
+  for (const w of words) {
+    if (THEMES[w]) return THEMES[w];
+    for (const [k, v] of Object.entries(THEMES))
+      if (w.includes(k) || k.includes(w)) return v;
+  }
+  return null;
+}
+
+function generateCardBack(desc) {
+  if (!desc || !desc.trim()) return null;
+  const text  = desc.trim().toLowerCase();
+  const hash  = strHash(text);
+  const rng   = mkRng(hash);
+  const theme = findTheme(text);
+  const pat   = theme ? theme[0] : 'default';
+  const hue   = theme ? theme[1] : hash % 360;
+  const sat   = theme ? theme[2] : 45 + (hash % 40);
+
+  const cv = document.createElement('canvas');
+  cv.width = 72; cv.height = 100;
+  const c = cv.getContext('2d');
+
+  switch (pat) {
+    case 'flames':  drawFlames(c, rng, hue, 72, 100);  break;
+    case 'waves':   drawWaves(c, rng, hue, 72, 100);   break;
+    case 'stars':   drawStars(c, rng, hue, 72, 100);   break;
+    case 'nature':  drawNature(c, rng, hue, 72, 100);  break;
+    case 'crystal': drawCrystal(c, rng, hue, 72, 100); break;
+    case 'magic':   drawMagic(c, rng, hue, 72, 100);   break;
+    case 'sky':     drawSky(c, rng, hue, 72, 100);     break;
+    case 'gems':    drawGems(c, rng, hue, 72, 100);    break;
+    case 'candy':   drawCandy(c, rng, hue, 72, 100);   break;
+    default:        drawDefault(c, rng, hue, sat, 72, 100);
+  }
+
+  // Inner border overlay
+  c.strokeStyle = 'rgba(255,255,255,0.22)';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  rrect(c, 4, 4, 64, 92, 4);
+  c.stroke();
+
+  return cv.toDataURL();
+}
+
+function rrect(c, x, y, w, h, r) {
+  c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y);
+  c.closePath();
+}
+
+function bgGrad(c, x0,y0,x1,y1, stops) {
+  const g = c.createLinearGradient(x0,y0,x1,y1);
+  stops.forEach(([p,col]) => g.addColorStop(p,col));
+  return g;
+}
+
+function radGrad(c, cx,cy,r0,r1, stops) {
+  const g = c.createRadialGradient(cx,cy,r0,cx,cy,r1);
+  stops.forEach(([p,col]) => g.addColorStop(p,col));
+  return g;
+}
+
+// ── Flames ──
+function drawFlames(c, rng, h, W, H) {
+  c.fillStyle = bgGrad(c, 0,H,0,0, [[0,`hsl(${h+10},95%,18%)`],[.5,`hsl(${h},90%,10%)`],[1,`hsl(${h-10},85%,5%)`]]);
+  c.fillRect(0,0,W,H);
+  for (let i = 0; i < 6; i++) {
+    const x = W*(0.08+i*0.16)+rng()*6-3, fh = H*(0.3+rng()*0.4), fw = 5+rng()*6;
+    const g = c.createLinearGradient(x,H-fh,x,H);
+    g.addColorStop(0,`hsla(55,100%,90%,0)`); g.addColorStop(.15,`hsla(50,100%,75%,.85)`);
+    g.addColorStop(.5,`hsla(${h+20},100%,55%,.9)`); g.addColorStop(.85,`hsla(${h},90%,35%,.8)`); g.addColorStop(1,`hsla(${h},85%,20%,.5)`);
+    c.beginPath(); c.moveTo(x-fw/2,H);
+    c.bezierCurveTo(x-fw,H-fh*.4, x+fw*.3+(rng()-.5)*5,H-fh*.7, x+(rng()-.5)*4,H-fh);
+    c.bezierCurveTo(x-fw*.3+(rng()-.5)*5,H-fh*.7, x+fw,H-fh*.4, x+fw/2,H);
+    c.closePath(); c.fillStyle=g; c.fill();
+  }
+}
+
+// ── Waves ──
+function drawWaves(c, rng, h, W, H) {
+  c.fillStyle = bgGrad(c, 0,0,0,H, [[0,`hsl(${h},80%,7%)`],[.5,`hsl(${h+5},75%,16%)`],[1,`hsl(${h-5},85%,8%)`]]);
+  c.fillRect(0,0,W,H);
+  for (let i = 0; i < 11; i++) {
+    const y = (i+.5)*(H/11)+(rng()-.5)*3, amp = 2+rng()*4, freq = .07+rng()*.05, phase = rng()*Math.PI*2, alpha = .12+rng()*.35;
+    c.beginPath(); c.moveTo(0,y);
+    for (let x=0;x<=W;x+=2) c.lineTo(x, y+Math.sin(x*freq+phase)*amp);
+    c.strokeStyle=`hsla(${h+15},85%,75%,${alpha})`; c.lineWidth=.6+rng(); c.stroke();
+  }
+  for (let i = 0; i < 3; i++) {
+    const y=(i*.33+.1)*H, ph=rng()*Math.PI*2;
+    c.beginPath(); c.moveTo(0,y);
+    for (let x=0;x<=W;x+=2) c.lineTo(x,y+Math.sin(x*.06+ph)*3.5);
+    c.strokeStyle=`hsla(${h+25},100%,92%,.12)`; c.lineWidth=2; c.stroke();
+  }
+}
+
+// ── Stars / Galaxy ──
+function drawStars(c, rng, h, W, H) {
+  c.fillStyle = radGrad(c, W/2,H/2, 5, Math.max(W,H), [[0,`hsl(${h},55%,12%)`],[.5,`hsl(${h+20},65%,5%)`],[1,`hsl(${h-20},40%,2%)`]]);
+  c.fillRect(0,0,W,H);
+  // Nebula glow
+  const nx=W*(.2+rng()*.6), ny=H*(.2+rng()*.6);
+  c.fillStyle=radGrad(c,nx,ny,3,W*.7,[[0,`hsla(${h+40},80%,45%,.18)`],[.5,`hsla(${h},60%,30%,.08)`],[1,`hsla(${h},40%,10%,0)`]]);
+  c.fillRect(0,0,W,H);
+  for (let i=0;i<70;i++) {
+    const x=rng()*W, y=rng()*H, r=rng()<.8?rng()*.8:1.2+rng()*1.5, alpha=.35+rng()*.65;
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle=`hsla(${h+rng()*80-40},60%,92%,${alpha})`; c.fill();
+  }
+}
+
+// ── Nature / Forest ──
+function drawNature(c, rng, h, W, H) {
+  c.fillStyle = bgGrad(c, 0,0,0,H, [[0,`hsl(${h+10},65%,7%)`],[.4,`hsl(${h},70%,13%)`],[1,`hsl(${h-10},55%,6%)`]]);
+  c.fillRect(0,0,W,H);
+  for (let i=0;i<6;i++) {
+    let x=rng()*W, y=H+5;
+    c.beginPath(); c.moveTo(x,y);
+    const steps=7+Math.floor(rng()*5);
+    for (let s=0;s<steps;s++) {
+      const dx=(rng()-.4)*14, dy=-(8+rng()*12);
+      c.bezierCurveTo(x+dx*.5,y+dy*.3, x+dx*.8,y+dy*.7, x+dx,y+dy);
+      x+=dx; y+=dy;
+    }
+    c.strokeStyle=`hsla(${h+8},70%,42%,${.3+rng()*.3})`; c.lineWidth=.8+rng()*1.2; c.stroke();
+  }
+  for (let i=0;i<18;i++) {
+    c.beginPath(); c.arc(rng()*W,rng()*H, 1.5+rng()*2.5, 0,Math.PI*2);
+    c.fillStyle=`hsla(${h+rng()*20-10},80%,52%,.35)`; c.fill();
+  }
+}
+
+// ── Crystal / Ice ──
+function drawCrystal(c, rng, h, W, H) {
+  c.fillStyle = bgGrad(c, 0,0,W,H, [[0,`hsl(${h},60%,7%)`],[.5,`hsl(${h+15},70%,16%)`],[1,`hsl(${h},55%,7%)`]]);
+  c.fillRect(0,0,W,H);
+  const sz=13+Math.floor(rng()*6);
+  for (let row=-1;row*sz<H+sz;row++) for (let col=-1;col*sz<W+sz;col++) {
+    const cx=col*sz+(row%2)*sz*.5, cy=row*sz*.6;
+    c.beginPath(); c.moveTo(cx,cy-sz*.42); c.lineTo(cx+sz*.42,cy); c.lineTo(cx,cy+sz*.42); c.lineTo(cx-sz*.42,cy); c.closePath();
+    c.strokeStyle=`hsla(${h+20},80%,72%,.18)`; c.lineWidth=.5; c.stroke();
+  }
+  for (let i=0;i<9;i++) {
+    const x=rng()*W, y=rng()*H, r=1.5+rng()*2.5;
+    c.fillStyle=radGrad(c,x,y,0,r*3.5,[[0,`hsla(${h+35},100%,92%,.85)`],[.3,`hsla(${h+20},90%,75%,.3)`],[1,`hsla(${h},70%,55%,0)`]]);
+    c.fillRect(x-r*3.5,y-r*3.5,r*7,r*7);
+  }
+}
+
+// ── Magic / Swirl ──
+function drawMagic(c, rng, h, W, H) {
+  c.fillStyle = radGrad(c, W/2,H/2, 4, Math.max(W,H), [[0,`hsl(${h},72%,14%)`],[.6,`hsl(${h+20},80%,7%)`],[1,`hsl(${h-10},55%,3%)`]]);
+  c.fillRect(0,0,W,H);
+  for (let s=0;s<3;s++) {
+    const cx=W*(.25+rng()*.5), cy=H*(.25+rng()*.5), maxR=18+rng()*22;
+    c.beginPath();
+    for (let a=0;a<Math.PI*8;a+=.08) {
+      const r=(a/(Math.PI*8))*maxR, x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
+      a===0?c.moveTo(x,y):c.lineTo(x,y);
+    }
+    c.strokeStyle=`hsla(${h+rng()*60-30},90%,72%,.38)`; c.lineWidth=.8; c.stroke();
+  }
+  for (let i=0;i<22;i++) {
+    const x=rng()*W, y=rng()*H, r=rng()<.7?rng()*1.3:2+rng()*2;
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle=`hsla(${h+rng()*70-35},100%,82%,${.25+rng()*.55})`; c.fill();
+  }
+}
+
+// ── Sky / Sunset ──
+function drawSky(c, rng, h, W, H) {
+  c.fillStyle = bgGrad(c, 0,0,0,H, [[0,`hsl(${h},78%,9%)`],[.45,`hsl(${h+12},72%,18%)`],[1,`hsl(${h+22},80%,11%)`]]);
+  c.fillRect(0,0,W,H);
+  const gx=W*(.25+rng()*.5), gy=H*(.15+rng()*.3);
+  c.fillStyle=radGrad(c,gx,gy,2,28,[[0,`hsla(${h+30},100%,80%,.55)`],[.3,`hsla(${h+20},90%,62%,.22)`],[1,`hsla(${h},70%,40%,0)`]]);
+  c.fillRect(0,0,W,H);
+  for (let i=0;i<10;i++) {
+    const a=(i/10)*Math.PI*2;
+    c.beginPath(); c.moveTo(gx,gy); c.lineTo(gx+Math.cos(a)*70,gy+Math.sin(a)*70);
+    c.strokeStyle=`hsla(${h+30},100%,80%,.06)`; c.lineWidth=4+rng()*5; c.stroke();
+  }
+  for (let i=0;i<5;i++) {
+    c.beginPath(); c.arc(rng()*W,H*(.4+rng()*.5), 7+rng()*14, 0,Math.PI*2);
+    c.fillStyle=`hsla(${h+20},50%,60%,.07)`; c.fill();
+  }
+}
+
+// ── Gems / Gold ──
+function drawGems(c, rng, h, W, H) {
+  c.fillStyle = bgGrad(c, 0,0,W,H, [[0,`hsl(${h-10},72%,5%)`],[.5,`hsl(${h},80%,13%)`],[1,`hsl(${h+10},72%,5%)`]]);
+  c.fillRect(0,0,W,H);
+  for (let i=0;i<9;i++) {
+    const x=rng()*W, y=rng()*H, sz=4+rng()*10, sides=4+Math.floor(rng()*4), gh=h+(rng()-.5)*60;
+    c.beginPath();
+    for (let s=0;s<sides;s++) {
+      const a=(s/sides)*Math.PI*2-Math.PI/4, r=s%2===0?sz:sz*.65;
+      s===0?c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r):c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+    }
+    c.closePath();
+    const gg=bgGrad(c,x-sz,y-sz,x+sz,y+sz,[[0,`hsla(${gh+20},90%,72%,.45)`],[1,`hsla(${gh},80%,42%,.3)`]]);
+    c.fillStyle=gg; c.fill();
+    c.strokeStyle=`hsla(${gh+35},100%,82%,.3)`; c.lineWidth=.5; c.stroke();
+  }
+}
+
+// ── Candy / Pastel ──
+function drawCandy(c, rng, h, W, H) {
+  c.fillStyle = bgGrad(c, 0,0,W,H, [[0,`hsl(${h},75%,20%)`],[.5,`hsl(${h+40},80%,28%)`],[1,`hsl(${h+80},70%,20%)`]]);
+  c.fillRect(0,0,W,H);
+  for (let i=0;i<8;i++) {
+    const x=rng()*W, y=rng()*H, r=6+rng()*14;
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle=`hsla(${h+rng()*120-60},90%,75%,${.12+rng()*.2})`; c.fill();
+  }
+  // Diagonal stripes
+  c.save(); c.globalAlpha=.1;
+  for (let i=-H;i<W+H;i+=10) {
+    c.beginPath(); c.moveTo(i,0); c.lineTo(i+H,H);
+    c.strokeStyle=`hsl(${(h+180)%360},100%,80%)`; c.lineWidth=5; c.stroke();
+  }
+  c.restore();
+}
+
+// ── Default (hash-driven gradient + pattern) ──
+function drawDefault(c, rng, h, sat, W, H) {
+  c.fillStyle = bgGrad(c, 0,0,W,H, [[0,`hsl(${h},${sat}%,11%)`],[.5,`hsl(${(h+45)%360},${sat-10}%,19%)`],[1,`hsl(${(h+90)%360},${sat}%,11%)`]]);
+  c.fillRect(0,0,W,H);
+  c.save(); c.globalAlpha=.1;
+  for (let i=-H;i<W+H;i+=9) {
+    c.beginPath(); c.moveTo(i,0); c.lineTo(i+H,H);
+    c.strokeStyle=`hsl(${(h+180)%360},${sat}%,70%)`; c.lineWidth=1; c.stroke();
+  }
+  c.restore();
+  [[8,8],[W-8,8],[8,H-8],[W-8,H-8]].forEach(([x,y]) => {
+    c.beginPath(); c.arc(x,y,3,0,Math.PI*2);
+    c.fillStyle=`hsla(${(h+60)%360},${sat}%,75%,.35)`; c.fill();
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════
+let G = {};   // the global game state
+
+function newGame(playerNames) {
+  const deck = createDeck();
+  const players = playerNames.map(name => {
+    const cards = [];
+    for (let i = 0; i < 8; i++) cards.push({ ...deck.pop(), faceUp: false });
+    return { name, cards };
+  });
+  // Remaining deck becomes draw pile; start discard with one card face up
+  const discard = [{ ...deck.pop(), faceUp: true }];
+
+  G = {
+    players,
+    deck,
+    discard,
+    phase: 'initial-flip',  // initial-flip | pass | draw | action | peek | results
+    currentIdx: 0,          // whose turn / initial-flip it is
+    initialFlipsDone: 0,    // how many players have done initial flip
+    drawnCard: null,         // card held after drawing
+    drawnFrom: null,         // 'deck' or 'discard'
+    goOutIdx: -1,            // player who went out
+    finalTurnsLeft: 0,
+    selectedGridIdx: -1,     // index in current player's grid when placing
+    peekGridIdx: -1,         // >= 0 while showing a just-flipped card
+    passTarget: null,        // {name, subtitle, nextPhase}
+    cardBackDataUrl: null,   // custom card back image (data URL)
+  };
+}
+
+function currentPlayer() { return G.players[G.currentIdx]; }
+
+function allFaceUp(player) { return player.cards.every(c => c.faceUp); }
+
+function advanceToNextPlayer() {
+  const nPlayers = G.players.length;
+
+  if (G.goOutIdx !== -1) {
+    // In final-turns phase
+    G.finalTurnsLeft--;
+    if (G.finalTurnsLeft <= 0) {
+      endGame();
+      return;
+    }
+    // Advance, skipping the player who went out
+    do {
+      G.currentIdx = (G.currentIdx + 1) % nPlayers;
+    } while (G.currentIdx === G.goOutIdx);
+  } else {
+    G.currentIdx = (G.currentIdx + 1) % nPlayers;
+  }
+
+  G.drawnCard    = null;
+  G.drawnFrom    = null;
+  G.selectedGridIdx = -1;
+  G.phase        = 'pass';
+  G.passTarget   = {
+    name: G.players[G.currentIdx].name,
+    subtitle: 'Your turn!',
+    nextPhase: 'draw',
+  };
+  render();
+}
+
+function checkGoOut() {
+  const p = currentPlayer();
+  if (allFaceUp(p) && G.goOutIdx === -1) {
+    G.goOutIdx = G.currentIdx;
+    // Others (excluding this player) each get one more turn
+    const others = G.players.length - 1;
+    G.finalTurnsLeft = others;
+    if (others === 0) { endGame(); return true; }
+    return true;
+  }
+  return false;
+}
+
+function endGame() {
+  // Flip everything face up
+  for (const p of G.players)
+    p.cards.forEach(c => c.faceUp = true);
+  G.phase = 'results';
+  render();
+}
+
+// ═══════════════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════════════
+function doInitialFlip(cardIdx) {
+  const p = currentPlayer();
+  if (p.cards[cardIdx].faceUp) return;
+  const flipped = p.cards.filter(c => c.faceUp).length;
+  if (flipped >= 2) return;
+  p.cards[cardIdx].faceUp = true;
+  render();
+}
+
+function doneInitialFlip() {
+  const p = currentPlayer();
+  if (p.cards.filter(c => c.faceUp).length < 2) return;
+  G.initialFlipsDone++;
+
+  if (G.initialFlipsDone < G.players.length) {
+    G.phase = 'pass';
+    G.passTarget = {
+      name: G.players[(G.currentIdx + 1) % G.players.length].name,
+      subtitle: 'Time to pick your starting cards.',
+      nextPhase: 'initial-flip-next',
+    };
+    G.currentIdx = (G.currentIdx + 1) % G.players.length;
+  } else {
+    // All players done — start the game
+    G.currentIdx = 0;
+    G.phase = 'pass';
+    G.passTarget = {
+      name: G.players[0].name,
+      subtitle: 'The game begins! Your turn first.',
+      nextPhase: 'draw',
+    };
+  }
+  render();
+}
+
+function drawFromDeck() {
+  if (G.deck.length === 0) reshuffleDiscard();
+  const card = G.deck.pop();
+  card.faceUp = true;
+  G.drawnCard = card;
+  G.drawnFrom = 'deck';
+  G.phase = 'action';
+  render();
+}
+
+function drawFromDiscard() {
+  if (G.discard.length === 0) return;
+  const card = G.discard.pop();
+  card.faceUp = true;
+  G.drawnCard = card;
+  G.drawnFrom = 'discard';
+  G.phase = 'action';
+  render();
+}
+
+function placeDrawnCard(gridIdx) {
+  const p     = currentPlayer();
+  const old   = p.cards[gridIdx];
+  p.cards[gridIdx] = { ...G.drawnCard, faceUp: true };
+  G.discard.push({ ...old, faceUp: true });
+  G.drawnCard = null;
+  G.selectedGridIdx = -1;
+
+  if (!checkGoOut()) advanceToNextPlayer();
+  else {
+    if (G.goOutIdx !== -1 && G.finalTurnsLeft > 0) advanceToNextPlayer();
+  }
+}
+
+function discardDrawnAndFlip(gridIdx) {
+  // Discard drawn card, flip a face-down card, then show the player what it is
+  const p = currentPlayer();
+  if (p.cards[gridIdx].faceUp) return; // must be face-down
+  G.discard.push({ ...G.drawnCard, faceUp: true });
+  p.cards[gridIdx].faceUp = true;
+  G.drawnCard = null;
+  G.selectedGridIdx = -1;
+  G.peekGridIdx = gridIdx;  // show the revealed card before advancing
+  G.phase = 'peek';
+  render();
+}
+
+function continuePeek() {
+  G.peekGridIdx = -1;
+  G.phase = 'action'; // reset so checkGoOut / advance work correctly
+  if (!checkGoOut()) advanceToNextPlayer();
+  else {
+    if (G.goOutIdx !== -1 && G.finalTurnsLeft > 0) advanceToNextPlayer();
+  }
+}
+
+function reshuffleDiscard() {
+  if (G.discard.length <= 1) return;
+  const top  = G.discard.pop();
+  G.deck     = shuffle(G.discard.map(c => ({ ...c, faceUp: false })));
+  G.discard  = [top];
+}
+
+// ═══════════════════════════════════════════════
+//  RENDERING HELPERS
+// ═══════════════════════════════════════════════
+function renderCard(card, opts = {}) {
+  const { clickable = false, selected = false, highlighted = false, small = false } = opts;
+  const classes = ['card',
+    clickable   ? 'clickable'   : '',
+    selected    ? 'selected'    : '',
+    highlighted ? 'highlighted' : '',
+  ].filter(Boolean).join(' ');
+
+  if (!card.faceUp) {
+    const dataUrl = G && G.cardBackDataUrl;
+    const customStyle = dataUrl
+      ? ` style="background:url(${dataUrl}) center/cover no-repeat"`
+      : '';
+    const customCls = dataUrl ? ' custom' : '';
+    return `<div class="${classes}"><div class="card-back${customCls}"${customStyle}></div></div>`;
+  }
+
+  const sym    = SUIT_SYM[card.suit];
+  const col    = SUIT_COLOR[card.suit];
+  const val    = cardValue(card.rank);
+  const valStr = val === 0 ? '0' : val > 0 ? `+${val}` : `${val}`;
+  const matched = opts.matched || false;
+
+  return `
+    <div class="${classes}">
+      <div class="card-face ${col}${matched ? ' card-matched' : ''}">
+        <div class="card-rank-top">${card.rank}<span>${sym}</span></div>
+        <div class="card-center">${sym}</div>
+        <div class="card-rank-bot">${card.rank}<span>${sym}</span></div>
+        <div class="card-value-badge">${valStr}</div>
+      </div>
+    </div>`;
+}
+
+function renderPlayerGrid(player, opts = {}) {
+  const {
+    clickableAll    = false,
+    clickableFaceDown = false,
+    clickableFaceUp = false,
+    onClickAttr     = '',
+    selectedIdx     = -1,
+    showMatches     = false,
+  } = opts;
+
+  // Determine matched columns
+  const matchedCols = new Set();
+  if (showMatches) {
+    for (let col = 0; col < 4; col++) {
+      const top = player.cards[col];
+      const bot = player.cards[col + 4];
+      if (top.faceUp && bot.faceUp && top.rank === bot.rank) matchedCols.add(col);
+    }
+  }
+
+  let html = '<div class="grid-with-pairs">';
+  html += '<div class="card-grid">';
+
+  for (let i = 0; i < 8; i++) {
+    const card = player.cards[i];
+    const col  = i % 4;
+    const isClickable =
+      clickableAll ||
+      (clickableFaceDown && !card.faceUp) ||
+      (clickableFaceUp   &&  card.faceUp);
+
+    const matched = showMatches && matchedCols.has(col);
+
+    const dataAttr = isClickable ? `data-idx="${i}" ${onClickAttr}` : '';
+    const colHTML  = renderCard(card, { clickable: isClickable, selected: i === selectedIdx, matched });
+    // Inject data attribute into the outer div
+    html += colHTML.replace('<div class="card', `<div ${dataAttr} class="card`);
+  }
+  html += '</div>'; // card-grid
+
+  // Pair connector lines
+  if (showMatches && matchedCols.size > 0) {
+    html += '<div class="pair-connectors">';
+    for (let col = 0; col < 4; col++) {
+      html += `<div class="pair-connector">${matchedCols.has(col) ? '<div class="pair-indicator"></div>' : ''}</div>`;
+    }
+    html += '</div>';
+  }
+
+  html += '</div>'; // grid-with-pairs
+  return html;
+}
+
+function renderScoreChips(currentIdx) {
+  return G.players.map((p, i) => {
+    const vis = calcScore(p.cards, false);
+    return `<div class="score-chip${i === currentIdx ? ' current' : ''}">
+      <span class="chip-name">${p.name}</span>: ${vis}*
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  SHARED UI HELPERS
+// ═══════════════════════════════════════════════
+function legendHTML() {
+  return `
+    <div class="legend">
+      <span class="legend-title">Card Values:</span>
+      <span class="lv lv-jack">J = −2</span>
+      <span class="lv lv-face">A = 1</span>
+      <span class="lv lv-num">2–9 = face value</span>
+      <span class="lv lv-num">10 = 10</span>
+      <span class="lv lv-face">Q = 0</span>
+      <span class="lv lv-face">K = 0</span>
+      <span class="lv lv-pair">Same rank in a column = 0</span>
+    </div>`;
+}
+
+function cardValueDesc(rank) {
+  const v = cardValue(rank);
+  if (rank === 'J')                   return '−2 points (negative is good!)';
+  if (rank === 'Q' || rank === 'K')   return '0 points — free!';
+  if (rank === 'A')                   return '1 point';
+  return `${v} point${v !== 1 ? 's' : ''}`;
+}
+
+// ═══════════════════════════════════════════════
+//  SCREEN RENDERERS
+// ═══════════════════════════════════════════════
+
+// ── SETUP ──
+function renderSetup() {
+  const count = setupState.count;
+  const countBtns = [1,2,3,4,5,6,7,8].map(n =>
+    `<button class="count-btn${n === count ? ' active' : ''}" onclick="setPlayerCount(${n})">${n}</button>`
+  ).join('');
+
+  const nameInputs = Array.from({ length: count }, (_, i) =>
+    `<div class="name-row">
+      <label>P${i+1}</label>
+      <input id="name-${i}" type="text" maxlength="14" placeholder="Player ${i+1}"
+        value="${setupState.names[i] || ''}" oninput="updateName(${i},this.value)">
+    </div>`
+  ).join('');
+
+  return `
+    <div class="setup-screen">
+      <div>
+        <h1>Play 8</h1>
+        <p class="subtitle">Golf-style card game</p>
+      </div>
+      <div class="setup-box">
+        <div>
+          <div class="field-label">Number of Players</div>
+          <div class="count-row">${countBtns}</div>
+        </div>
+        <div>
+          <div class="field-label">Player Names</div>
+          <div class="name-grid">${nameInputs}</div>
+        </div>
+        <div>
+          <div class="field-label">Card Back Design</div>
+          <div class="theme-row">
+            <input type="text" maxlength="60" placeholder='e.g. "galaxy", "ocean waves", "fire"…'
+              value="${setupState.cardDesc}"
+              oninput="updateCardDesc(this.value)">
+            <div id="cb-preview" class="card-back-preview${setupState.cardBackDataUrl ? ' has-custom' : ''}"
+              style="${setupState.cardBackDataUrl ? `background-image:url(${setupState.cardBackDataUrl});background-size:cover;background-position:center` : ''}">
+            </div>
+          </div>
+          <div id="theme-status" class="theme-status"></div>
+        </div>
+        <button class="btn btn-gold btn-lg" onclick="startGame()">Deal Cards</button>
+      </div>
+      <div class="rules-hint">
+        <strong>How to play:</strong> Each player gets 8 cards in a 4×2 grid. Flip 2 to start.
+        On your turn, draw a card and swap it into your grid — or discard it and flip a hidden card.
+        <strong>Matching pairs in the same column cancel to 0.</strong>
+        Lowest score wins — just like golf! Jack = −2, Q/K = 0, Ace = 1.
+      </div>
+    </div>`;
+}
+
+// ── PASS SCREEN ──
+function renderPass() {
+  const { name, subtitle } = G.passTarget;
+  return `
+    <div class="pass-screen">
+      <div class="pass-label">Hand the screen to</div>
+      <h2>${name}</h2>
+      <p class="pass-info">${subtitle}</p>
+      <button class="btn btn-gold btn-lg" onclick="readyFromPass()">I'm Ready</button>
+    </div>`;
+}
+
+// ── INITIAL FLIP ──
+function renderInitialFlip() {
+  const p     = currentPlayer();
+  const flips = p.cards.filter(c => c.faceUp).length;
+  const need  = 2 - flips;
+
+  const gridHTML = renderPlayerGrid(p, {
+    clickableFaceDown: flips < 2,
+    onClickAttr: 'onclick="handleInitialFlipClick(event)"',
+  });
+
+  return `
+    <div class="flip-screen">
+      <h2>${p.name}</h2>
+      <p class="instruction">Click 2 cards to reveal them face-up.<br>Everyone else will look away!</p>
+      <div class="flips-needed">${need > 0 ? `Click ${need} more card${need>1?'s':''}` : 'Ready to go!'}</div>
+      ${gridHTML}
+      ${legendHTML()}
+      <button class="btn btn-green" ${flips < 2 ? 'disabled' : ''} onclick="doneInitialFlip()">
+        ${flips < 2 ? 'Flip 2 cards first' : 'Done — Pass the Screen'}
+      </button>
+    </div>`;
+}
+
+// ── CARD PEEK (after discard+flip) ──
+function renderPeek() {
+  const p    = currentPlayer();
+  const card = p.cards[G.peekGridIdx];
+  const val  = cardValue(card.rank);
+  const sym  = SUIT_SYM[card.suit];
+  const valStr = val === 0 ? '0' : val > 0 ? `+${val}` : `${val}`;
+  const desc = cardValueDesc(card.rank);
+  const isGood = val <= 0;
+
+  const gridHTML = renderPlayerGrid(p, { selectedIdx: G.peekGridIdx, showMatches: true });
+
+  return `
+    <div class="game-screen">
+      <div class="game-header">
+        <div>
+          <div class="player-name">${p.name}</div>
+          <div class="turn-info">Card revealed!</div>
+        </div>
+        <div class="known-score">Visible: ${calcScore(p.cards)}*</div>
+      </div>
+      <div class="peek-reveal-row">
+        <div class="peek-card-spotlight">
+          ${renderCard(card)}
+        </div>
+        <div class="peek-banner">
+          <div>You flipped: <strong>${card.rank}${sym}</strong></div>
+          <div>${desc}</div>
+          <div class="peek-val" style="color:${isGood ? '#4fd' : '#ffa'}">${isGood ? '✓ Nice — low score is good!' : 'Try to swap this out later.'}</div>
+        </div>
+      </div>
+      <div class="grid-label">Your Cards (highlighted card just revealed)</div>
+      ${gridHTML}
+      ${legendHTML()}
+      <div style="text-align:center">
+        <button class="btn btn-green btn-lg" onclick="continuePeek()">Got it — Pass the Screen</button>
+      </div>
+    </div>`;
+}
+
+// ── MAIN GAME TURN ──
+function renderGameTurn() {
+  const p          = currentPlayer();
+  const faceDownLeft = p.cards.filter(c => !c.faceUp).length;
+  const topDiscard = G.discard.length > 0 ? G.discard[G.discard.length - 1] : null;
+  const isLastTurns = G.goOutIdx !== -1;
+
+  // Status message
+  let status = '';
+  let statusClass = '';
+  if (isLastTurns) {
+    status = `⏰ ${G.players[G.goOutIdx].name} went out! ${G.finalTurnsLeft} turn${G.finalTurnsLeft!==1?'s':''} left (including yours).`;
+    statusClass = 'warning';
+  }
+
+  // Draw area
+  let drawHTML = '';
+  if (G.phase === 'draw') {
+    const discardCard = topDiscard
+      ? renderCard(topDiscard, { clickable: true }).replace('<div class="card', '<div onclick="doDrawFromDiscard()" class="card')
+      : `<div class="card"><div class="card-back" style="opacity:.3"></div></div>`;
+
+    const deckCard = `<div onclick="doDrawFromDeck()" class="card clickable"><div class="card-back"></div></div>`;
+
+    drawHTML = `
+      <div class="draw-area">
+        <div class="pile-wrapper">
+          <div class="pile-label">Draw Pile</div>
+          ${deckCard}
+          <div class="deck-count">${G.deck.length} left</div>
+        </div>
+        <div class="draw-arrow">↔</div>
+        <div class="pile-wrapper">
+          <div class="pile-label">Discard</div>
+          ${topDiscard ? discardCard : '<div class="card"><div class="card-back" style="opacity:.3"></div></div>'}
+        </div>
+      </div>
+      <div class="status-bar ${statusClass}">${status || 'Choose: draw from the pile or take the discard card.'}</div>`;
+  }
+
+  // Action area (after drawing)
+  let actionHTML = '';
+  if (G.phase === 'action' && G.drawnCard) {
+    const canFlip = faceDownLeft > 0 && G.drawnFrom === 'deck';
+
+    // Determine instruction based on selection state
+    let instruction = '';
+    if (G.selectedGridIdx === -2) {
+      // Wants to discard+flip mode
+      instruction = 'Click a face-down card to flip it.';
+    } else if (G.selectedGridIdx >= 0) {
+      instruction = `Click again to swap into position ${G.selectedGridIdx + 1}, or pick a different card.`;
+    } else {
+      instruction = 'Click a card in your grid to swap it in' + (canFlip ? ', or discard the drawn card and flip a hidden one.' : '.');
+    }
+
+    actionHTML = `
+      <div class="drawn-card-area">
+        <div class="drawn-label">You drew</div>
+        ${renderCard(G.drawnCard)}
+      </div>
+      <div class="status-bar ${statusClass}">${status || instruction}</div>
+      <div class="action-row">
+        ${canFlip && G.selectedGridIdx !== -2
+          ? `<button class="btn btn-gray btn-sm" onclick="enterFlipMode()">Discard &amp; Flip a Card</button>`
+          : G.selectedGridIdx === -2
+          ? `<button class="btn btn-gray btn-sm" onclick="cancelAction()">Cancel</button>`
+          : ''}
+      </div>`;
+  }
+
+  // Grid — determine click mode
+  let gridOpts = {};
+  if (G.phase === 'action') {
+    if (G.selectedGridIdx === -2) {
+      // Waiting for face-down flip selection
+      gridOpts = { clickableFaceDown: true, onClickAttr: 'onclick="handleFlipClick(event)"' };
+    } else {
+      // Waiting for swap target
+      gridOpts = { clickableAll: true, selectedIdx: G.selectedGridIdx, onClickAttr: 'onclick="handleSwapClick(event)"' };
+    }
+  }
+
+  const gridHTML = renderPlayerGrid(p, { ...gridOpts, showMatches: G.phase === 'draw' });
+
+  return `
+    <div class="game-screen">
+      <div class="game-header">
+        <div>
+          <div class="player-name">${p.name}</div>
+          <div class="turn-info">${isLastTurns ? 'Final round' : `Round ${getTurnCount()}`}</div>
+        </div>
+        <div class="known-score">Visible: ${calcScore(p.cards)}*</div>
+      </div>
+      ${drawHTML}
+      ${actionHTML}
+      <div class="grid-label">Your Cards</div>
+      ${gridHTML}
+      <div class="scoreboard-mini">${renderScoreChips(G.currentIdx)}</div>
+      ${legendHTML()}
+      <p style="color:#666;font-size:.7rem;text-align:center">* Visible cards only — hidden cards not counted yet</p>
+    </div>`;
+}
+
+let turnCount = 1;
+function getTurnCount() { return turnCount; }
+
+// ── RESULTS ──
+function renderResults() {
+  // Calculate final scores
+  const scored = G.players.map((p, i) => ({
+    name: p.name,
+    cards: p.cards,
+    score: calcScore(p.cards, true),
+    idx: i,
+  })).sort((a, b) => a.score - b.score);
+
+  const winner = scored[0];
+
+  const rows = scored.map((p, rank) => `
+    <tr class="${rank === 0 ? 'winner' : ''}">
+      <td class="rank-cell">${rank === 0 ? '🏆' : rank + 1}</td>
+      <td>${p.name}</td>
+      <td>${p.score}</td>
+      <td style="color:#aaa;font-size:.8rem">${rank === 0 ? 'Winner!' : `+${p.score - winner.score}`}</td>
+    </tr>`).join('');
+
+  const hands = scored.map(p => {
+    // Determine matched columns
+    const matchPairs = [];
+    for (let col = 0; col < 4; col++) {
+      if (p.cards[col].rank === p.cards[col + 4].rank) matchPairs.push(col);
+    }
+    const gridHTML = renderPlayerGrid(p, { showMatches: true });
+    return `
+      <div class="final-hand-box">
+        <h3>${p.name} <span>Score: ${p.score}</span></h3>
+        ${gridHTML}
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="results-screen">
+      <h1>Final Scores</h1>
+      <div class="winner-badge">🏆 ${winner.name} wins with ${winner.score}!</div>
+      <table class="results-table">
+        <thead><tr><th>#</th><th>Player</th><th>Score</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <hr class="divider">
+      <h3 style="color:#9fc">Final Hands</h3>
+      <div class="final-hands">${hands}</div>
+      <button class="btn btn-gold btn-lg" onclick="goToSetup()">Play Again</button>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  MAIN RENDER
+// ═══════════════════════════════════════════════
+function render() {
+  const app = document.getElementById('app');
+  if (!G.phase) { app.innerHTML = renderSetup(); return; }
+
+  switch (G.phase) {
+    case 'pass':         app.innerHTML = renderPass();        break;
+    case 'initial-flip': app.innerHTML = renderInitialFlip(); break;
+    case 'draw':
+    case 'action':       app.innerHTML = renderGameTurn();    break;
+    case 'peek':         app.innerHTML = renderPeek();        break;
+    case 'results':      app.innerHTML = renderResults();     break;
+    default:             app.innerHTML = renderSetup();
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  EVENT HANDLERS
+// ═══════════════════════════════════════════════
+
+// --- Setup ---
+const setupState = { count: 2, names: ['Player 1', 'Player 2', '', '', '', '', '', ''], cardDesc: '', cardBackDataUrl: null };
+
+let _cardDescTimer = null;
+
+function updateCardDesc(val) {
+  setupState.cardDesc = val;
+  clearTimeout(_cardDescTimer);
+  const preview = document.getElementById('cb-preview');
+  if (!val.trim()) {
+    setupState.cardBackDataUrl = null;
+    if (preview) {
+      preview.style.backgroundImage = '';
+      preview.innerHTML = '';
+      preview.classList.remove('has-custom', 'generating');
+    }
+    setThemeStatus('', '');
+    return;
+  }
+  // Show spinner immediately while debouncing
+  if (preview) {
+    preview.classList.add('has-custom', 'generating');
+    preview.innerHTML = '<div class="cb-spinner"></div>';
+  }
+  setThemeStatus('ok', 'Generating image…');
+  _cardDescTimer = setTimeout(() => doGenerate(val), 700);
+}
+
+// Keep a module-level reference so the Image isn't garbage-collected mid-load
+let _probeImg = null;
+
+async function doGenerate(val) {
+  if (setupState.cardDesc !== val) return;
+  const preview = document.getElementById('cb-preview');
+  const url = buildAIUrl(val);
+  // Log so you can paste the URL into a browser tab to verify it works
+  console.log('[Play 8] Card back URL:', url);
+
+  const tryLoad = () => new Promise((resolve, reject) => {
+    if (_probeImg) { try { _probeImg.src = ''; } catch(_) {} }
+    _probeImg = new Image();
+    const timer = setTimeout(() => { _probeImg = null; reject(new Error('timeout')); }, 50000);
+    _probeImg.onload  = () => { clearTimeout(timer); _probeImg = null; resolve(); };
+    _probeImg.onerror = () => { clearTimeout(timer); _probeImg = null; reject(new Error('error')); };
+    _probeImg.src = url;
+  });
+
+  // First attempt
+  setThemeStatus('ok', 'Generating… (free API, up to 30s)');
+  try {
+    await tryLoad();
+  } catch(e) {
+    if (setupState.cardDesc !== val) return;
+    // Pollinations free tier: 1 req per 15s. Count down visibly, then retry once.
+    for (let s = 17; s >= 0; s--) {
+      if (setupState.cardDesc !== val) return;
+      setThemeStatus('ok', s > 0 ? `Rate limited — retrying in ${s}s…` : 'Retrying…');
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    if (setupState.cardDesc !== val) return;
+    try {
+      await tryLoad();
+    } catch(e2) {
+      if (setupState.cardDesc !== val) return;
+      setupState.cardBackDataUrl = null;
+      if (preview) { preview.classList.remove('generating'); preview.innerHTML = ''; preview.style.backgroundImage = ''; }
+      setThemeStatus('err', 'Still failed. Clear the field & retype to try again, or check your internet.');
+      return;
+    }
+  }
+
+  if (setupState.cardDesc !== val) return;
+  setupState.cardBackDataUrl = url;
+  if (preview) {
+    preview.classList.remove('generating');
+    preview.style.backgroundImage = '';
+    preview.innerHTML = `<img src="${url}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:4px;">`;
+  }
+  setThemeStatus('done', '✓ Ready! Cards will use this image.');
+}
+
+function buildAIUrl(description) {
+  const seed   = strHash(description.toLowerCase().trim()) % 1000000;
+  const prompt = encodeURIComponent(description.trim());
+  // nologo requires an account — omit it to avoid rejections on the free tier
+  return `https://image.pollinations.ai/prompt/${prompt}?width=288&height=400&seed=${seed}&model=turbo`;
+}
+
+function setThemeStatus(cls, msg) {
+  const el = document.getElementById('theme-status');
+  if (!el) return;
+  el.className = 'theme-status' + (cls ? ' ' + cls : '');
+  el.textContent = msg;
+}
+
+function setPlayerCount(n) {
+  setupState.count = n;
+  // Fill default names for new slots
+  for (let i = 0; i < n; i++)
+    if (!setupState.names[i]) setupState.names[i] = `Player ${i+1}`;
+  render();
+  // Keep focus on last edited input if any
+}
+
+function updateName(idx, val) { setupState.names[idx] = val; }
+
+function startGame() {
+  const names = Array.from({ length: setupState.count }, (_, i) =>
+    setupState.names[i]?.trim() || `Player ${i + 1}`
+  );
+  turnCount = 1;
+  newGame(names);
+  G.cardBackDataUrl = setupState.cardBackDataUrl || null;
+  // Show pass screen for first player's initial flip
+  G.phase = 'pass';
+  G.passTarget = {
+    name: names[0],
+    subtitle: 'Pick 2 cards to reveal. Everyone else look away!',
+    nextPhase: 'initial-flip',
+  };
+  render();
+}
+
+function goToSetup() {
+  G = {};
+  render();
+}
+
+// --- Pass screen ---
+function readyFromPass() {
+  const next = G.passTarget.nextPhase;
+  if (next === 'initial-flip' || next === 'initial-flip-next') {
+    G.phase = 'initial-flip';
+  } else if (next === 'draw') {
+    G.phase = 'draw';
+    G.drawnCard = null;
+    G.selectedGridIdx = -1;
+  } else {
+    G.phase = next;
+  }
+  render();
+}
+
+// --- Initial flip ---
+function handleInitialFlipClick(e) {
+  const card = e.currentTarget;
+  const idx  = parseInt(card.dataset.idx, 10);
+  doInitialFlip(idx);
+}
+
+// --- Draw phase ---
+function doDrawFromDeck()    { drawFromDeck();    }
+function doDrawFromDiscard() { drawFromDiscard(); }
+
+// --- Action phase ---
+function handleSwapClick(e) {
+  const idx = parseInt(e.currentTarget.dataset.idx, 10);
+  if (G.selectedGridIdx === idx) {
+    // Confirmed: place the drawn card here
+    placeDrawnCard(idx);
+    turnCount++;
+  } else {
+    // First click: select this position
+    G.selectedGridIdx = idx;
+    render();
+  }
+}
+
+function enterFlipMode() {
+  G.selectedGridIdx = -2; // sentinel: "flip mode"
+  render();
+}
+
+function handleFlipClick(e) {
+  const idx = parseInt(e.currentTarget.dataset.idx, 10);
+  discardDrawnAndFlip(idx);
+  turnCount++;
+}
+
+function cancelAction() {
+  G.selectedGridIdx = -1;
+  render();
+}
+
+// ═══════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>

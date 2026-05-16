@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Block Drop Party</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0d1a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+    user-select: none;
+  }
+
+  #game-wrapper {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  #board-container { position: relative; }
+
+  #board {
+    display: block;
+    border: 2px solid #3a3a5c;
+    border-radius: 4px;
+    box-shadow: 0 0 30px rgba(255, 140, 80, 0.3);
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(10, 10, 26, 0.90);
+    border-radius: 4px;
+    gap: 10px;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .overlay h2 {
+    font-size: 2rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #ffb060;
+  }
+
+  .overlay p {
+    color: #aaa;
+    font-size: 0.88rem;
+    text-align: center;
+    line-height: 1.7;
+  }
+
+  .overlay .final-score {
+    font-size: 1.4rem;
+    color: #ffb060;
+    font-weight: bold;
+  }
+
+  button.play-btn {
+    margin-top: 6px;
+    padding: 12px 36px;
+    font-size: 1rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #c05010, #ff8030);
+    color: #fff;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow: 0 4px 20px rgba(255, 120, 40, 0.5);
+  }
+  button.play-btn:hover  { transform: scale(1.05); }
+  button.play-btn:active { transform: scale(0.97); }
+
+  #side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 136px;
+  }
+
+  .panel-box {
+    background: #16162a;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .panel-label {
+    font-size: 0.62rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #806040;
+    margin-bottom: 5px;
+  }
+
+  .panel-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #ffb060;
+  }
+
+  #next-canvas { display: block; margin: 0 auto; }
+
+  #controls {
+    background: #16162a;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.70rem;
+    color: #706050;
+    line-height: 1.9;
+  }
+  #controls strong { color: #a09070; }
+
+  /* ── Overlay twist key (2-col grid under the input) ── */
+  .overlay-twist-key {
+    width: 100%;
+    max-width: 268px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 10px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .otk-row {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    padding: 2px 0;
+    font-size: 0.60rem;
+  }
+  .otk-kw  { color: #ffb060; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+  .otk-sep { color: #444; }
+  .otk-val { color: #666; font-size: 0.58rem; }
+
+  #block-design-box input {
+    width: 100%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 5px;
+    color: #fff;
+    padding: 5px 7px;
+    font-size: 0.72rem;
+    outline: none;
+    transition: border-color .15s;
+    margin-top: 4px;
+  }
+  #block-design-box input:focus { border-color: #ffb060; }
+  #block-design-box input::placeholder { color: rgba(255,255,255,0.28); }
+  .block-status {
+    font-size: 0.60rem;
+    min-height: 13px;
+    margin-top: 4px;
+    color: #706050;
+    line-height: 1.4;
+  }
+  .block-status.ok   { color: #6cf; }
+  .block-status.done { color: #4fd; }
+  .block-status.err  { color: #f88; }
+
+  /* ── Gameplay modifier input ── */
+  .mod-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    max-width: 280px;
+  }
+  .mod-section-label {
+    font-size: 0.62rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #806040;
+  }
+  .mod-input {
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    color: #fff;
+    padding: 9px 13px;
+    font-size: 0.82rem;
+    outline: none;
+    text-align: center;
+    transition: border-color .15s;
+  }
+  .mod-input:focus { border-color: #ffb060; }
+  .mod-input::placeholder { color: rgba(255,255,255,0.28); }
+  #mod-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+    min-height: 22px;
+  }
+  .mod-chip {
+    background: rgba(255,176,96,0.18);
+    border: 1px solid rgba(255,176,96,0.35);
+    border-radius: 10px;
+    padding: 2px 9px;
+    font-size: 0.65rem;
+    color: #ffb060;
+  }
+
+  /* ── Touch controls (hidden on desktop) ── */
+  #touch-controls {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    width: 300px;
+    margin-top: 10px;
+  }
+  .touch-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .touch-btn {
+    flex: 1;
+    height: 52px;
+    background: rgba(255,176,96,0.12);
+    border: 2px solid rgba(255,176,96,0.28);
+    border-radius: 12px;
+    color: #ffb060;
+    font-size: 1.5rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background .1s;
+  }
+  .touch-btn:active { background: rgba(255,176,96,0.38); }
+  .touch-btn.drop-btn { font-size: 0.85rem; font-weight: 700; letter-spacing: 1px; flex: 2; }
+  .touch-btn.pause-btn { font-size: 1.1rem; flex: 0 0 52px; }
+
+  /* ── Mobile layout ── */
+  @media (max-width: 520px) {
+    body { align-items: flex-start; padding-top: 12px; }
+    #game-wrapper { flex-direction: column; align-items: center; gap: 0; }
+    #touch-controls { display: flex; }
+    #side-panel {
+      flex-direction: row;
+      flex-wrap: wrap;
+      width: 300px;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    #side-panel .panel-box { flex: 1; min-width: 84px; padding: 8px 10px; }
+    #side-panel .panel-value { font-size: 1.2rem; }
+    #block-design-box { flex: 0 0 100%; }
+    /* Hide next-piece, keyboard controls on mobile */
+    .panel-box:has(#next-canvas),
+    #controls { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrapper">
+
+  <div id="board-container">
+    <canvas id="board" width="300" height="600"></canvas>
+
+    <div class="overlay" id="start-screen">
+      <h2>Block Drop Party</h2>
+      <p>Stack the blocks, clear the lines!<br>Speed increases every 10 lines.</p>
+      <div class="mod-section">
+        <div class="mod-section-label">Gameplay Twist (optional)</div>
+        <input id="mod-desc" class="mod-input" type="text" maxlength="120"
+          placeholder="spinning blocks, add guns, blocks explode…"
+          oninput="previewMods(this.value)">
+        <div id="mod-chips"></div>
+        <div class="overlay-twist-key">
+          <div class="otk-row"><span class="otk-kw">spin</span><span class="otk-sep">—</span><span class="otk-val">auto-rotates</span></div>
+          <div class="otk-row"><span class="otk-kw">rainbow</span><span class="otk-sep">—</span><span class="otk-val">color cycle</span></div>
+          <div class="otk-row"><span class="otk-kw">fast</span><span class="otk-sep">—</span><span class="otk-val">turbo speed</span></div>
+          <div class="otk-row"><span class="otk-kw">slow</span><span class="otk-sep">—</span><span class="otk-val">slow motion</span></div>
+          <div class="otk-row"><span class="otk-kw">ghost</span><span class="otk-sep">—</span><span class="otk-val">invisible piece</span></div>
+          <div class="otk-row"><span class="otk-kw">reverse</span><span class="otk-sep">—</span><span class="otk-val">flip controls</span></div>
+          <div class="otk-row"><span class="otk-kw">wind</span><span class="otk-sep">—</span><span class="otk-val">sideways gusts</span></div>
+          <div class="otk-row"><span class="otk-kw">explode</span><span class="otk-sep">—</span><span class="otk-val">blast on land</span></div>
+          <div class="otk-row"><span class="otk-kw">split</span><span class="otk-sep">—</span><span class="otk-val">cells scatter</span></div>
+          <div class="otk-row"><span class="otk-kw">guns</span><span class="otk-sep">—</span><span class="otk-val">shoots below</span></div>
+          <div class="otk-row"><span class="otk-kw">drunk</span><span class="otk-sep">—</span><span class="otk-val">random drift</span></div>
+          <div class="otk-row"><span class="otk-kw">bouncy</span><span class="otk-sep">—</span><span class="otk-val">pops on land</span></div>
+        </div>
+      </div>
+      <button class="play-btn" id="start-btn">Play</button>
+    </div>
+
+    <div class="overlay" id="pause-screen" style="display:none">
+      <h2>Paused</h2>
+      <button class="play-btn" id="resume-btn">Resume</button>
+    </div>
+
+    <div class="overlay" id="gameover-screen" style="display:none">
+      <h2>Game Over</h2>
+      <div class="final-score" id="final-score-display"></div>
+      <button class="play-btn" id="restart-btn">Play Again</button>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div class="touch-row">
+      <button class="touch-btn" id="btn-left">◀</button>
+      <button class="touch-btn" id="btn-rotate">↺</button>
+      <button class="touch-btn" id="btn-right">▶</button>
+    </div>
+    <div class="touch-row">
+      <button class="touch-btn" id="btn-soft">▼</button>
+      <button class="touch-btn drop-btn" id="btn-drop">DROP</button>
+      <button class="touch-btn pause-btn" id="btn-pause">⏸</button>
+    </div>
+  </div>
+
+  <div id="side-panel">
+    <div class="panel-box">
+      <div class="panel-label">Score</div>
+      <div class="panel-value" id="score-display">0</div>
+    </div>
+    <div class="panel-box">
+      <div class="panel-label">Level</div>
+      <div class="panel-value" id="level-display">1</div>
+    </div>
+    <div class="panel-box">
+      <div class="panel-label">Lines</div>
+      <div class="panel-value" id="lines-display">0</div>
+    </div>
+    <div class="panel-box">
+      <div class="panel-label">Next</div>
+      <canvas id="next-canvas" width="100" height="100"></canvas>
+    </div>
+    <div class="panel-box" id="block-design-box">
+      <div class="panel-label">Block Design</div>
+      <input id="block-desc" type="text" maxlength="80"
+        placeholder="pizza, aliens, poop…"
+        oninput="updateBlockDesc(this.value)">
+      <div id="block-status" class="block-status"></div>
+    </div>
+    <div id="controls">
+      <strong>← →</strong> Move<br>
+      <strong>↑ / Z</strong> Rotate<br>
+      <strong>↓</strong> Soft drop<br>
+      <strong>Space</strong> Hard drop<br>
+      <strong>P</strong> Pause
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  Constants
+// ─────────────────────────────────────────────
+const COLS = 10, ROWS = 20, CELL = 30;
+
+const TETROMINOES = {
+  I: { cells: [[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]], color: '#00cfcf' },
+  O: { cells: [[0,0,0,0],[0,1,1,0],[0,1,1,0],[0,0,0,0]], color: '#e8cc00' },
+  T: { cells: [[0,0,0,0],[0,1,1,1],[0,0,1,0],[0,0,0,0]], color: '#c040e0' },
+  S: { cells: [[0,0,0,0],[0,0,1,1],[0,1,1,0],[0,0,0,0]], color: '#20b840' },
+  Z: { cells: [[0,0,0,0],[0,1,1,0],[0,0,1,1],[0,0,0,0]], color: '#e03030' },
+  J: { cells: [[0,0,0,0],[0,1,0,0],[0,1,1,1],[0,0,0,0]], color: '#3878f0' },
+  L: { cells: [[0,0,0,0],[0,0,0,1],[0,1,1,1],[0,0,0,0]], color: '#e07800' },
+};
+
+const PIECE_NAMES  = Object.keys(TETROMINOES);
+const LINE_SCORES  = [0, 100, 300, 500, 800];
+
+// ─────────────────────────────────────────────
+//  DOM
+// ─────────────────────────────────────────────
+const boardCanvas    = document.getElementById('board');
+const ctx            = boardCanvas.getContext('2d');
+const nextCanvas     = document.getElementById('next-canvas');
+const nctx           = nextCanvas.getContext('2d');
+const scoreDisplay   = document.getElementById('score-display');
+const levelDisplay   = document.getElementById('level-display');
+const linesDisplay   = document.getElementById('lines-display');
+const finalScoreEl   = document.getElementById('final-score-display');
+const startScreen    = document.getElementById('start-screen');
+const pauseScreen    = document.getElementById('pause-screen');
+const gameoverScreen = document.getElementById('gameover-screen');
+
+// ─────────────────────────────────────────────
+//  Game state
+// ─────────────────────────────────────────────
+let board, score, level, lines, current, next,
+    gameRunning, paused, animId, dropTimer, dropInterval;
+
+// Encouragement effect
+let meowvalousTimer = 0;
+let nextMeowMilestone = 100;
+let currentHypePhrase = '';
+
+const HYPE_PHRASES = [
+  "You're doing amazing!",
+  "Your mom would be proud.",
+  "Blocks fear you.",
+  "Gravity? Never heard of her.",
+  "Someone's on fire! 🔥",
+  "You absolute legend.",
+  "NASA called. They're impressed.",
+  "Peak human performance.",
+  "History will remember this.",
+  "Therapist not needed today.",
+  "The blocks respect you now.",
+  "Athleticism at its finest.",
+  "You should be on TV.",
+  "Certified block destroyer.",
+  "Einstein wishes he played this.",
+  "This is better than therapy.",
+  "Go off, king/queen.",
+  "You've earned a snack.",
+  "Doctors hate this one trick.",
+  "The prophecy is fulfilled.",
+  "Your ancestors are cheering.",
+  "Somebody call the police.",
+  "Too good. Too powerful.",
+  "This should be illegal.",
+  "We're not worthy.",
+];
+
+// Game-over meow particles
+let meowParticles  = [];
+let meowAnimId     = null;
+
+// ─────────────────────────────────────────────
+//  Gameplay Modifiers
+// ─────────────────────────────────────────────
+let mods = {};
+let spinTimer = 0, rainbowHue = 0;
+let windTimer = 0, windPushTimer = 0, windDir = 1;
+let drunkTimer = 0;
+
+const MOD_LABELS = {
+  spin:    '🌀 Spinning',
+  rainbow: '🌈 Rainbow',
+  fast:    '⚡ Turbo',
+  slow:    '🐌 Slow-mo',
+  ghost:   '👻 Ghost',
+  reverse: '🔄 Reversed',
+  wind:    '💨 Wind',
+  explode: '💥 Explode',
+  split:   '✂️ Split',
+  guns:    '🔫 Guns',
+  drunk:   '🥴 Drunk',
+  bouncy:  '🏀 Bouncy',
+  big:     '🔲 Big pieces',
+  tiny:    '🔹 Tiny pieces',
+};
+
+function parseMods(text) {
+  const t = text.toLowerCase();
+  const m = {
+    spin:    /spin|rotat|twirl|whirl|turn/.test(t),
+    rainbow: /rainbow|color|colour|chromat|disco|psychedel|neon|bright/.test(t),
+    fast:    /fast|speed|turbo|quick|rush|zoom|rapid|hurry|go fast/.test(t),
+    slow:    /slow|lazy|chill|relax|gentle|snail|crawl|sleep/.test(t),
+    ghost:   /ghost|invisib|transpar|stealth|hidden|vanish/.test(t),
+    reverse: /revers|mirror|backward|flip|invert|opposite|upside/.test(t),
+    wind:    /wind|drift|breeze|blow|float|gust|push/.test(t),
+    explode: /explo|bomb|blast|kaboom|nuke|nuclear|detonat|boom/.test(t),
+    split:   /split|break|shatter|crack|separ|pieces|apart|scatter|fall/.test(t),
+    guns:    /gun|shoot|bullet|fire|weapon|laser|pew|bang|shoot/.test(t),
+    drunk:   /drunk|wobbl|woozy|dizzy|confus|chaos|random|weird|wild/.test(t),
+    bouncy:  /bounc|rubber|elastic|spring|trampolin|jump|hop/.test(t),
+  };
+  // fast overrides slow if both matched
+  if (m.fast && m.slow) m.slow = false;
+  return m;
+}
+
+function previewMods(text) {
+  const m   = parseMods(text);
+  const chips = document.getElementById('mod-chips');
+  if (!chips) return;
+  const active = Object.entries(m).filter(([,v]) => v);
+  chips.innerHTML = active.map(([k]) =>
+    `<span class="mod-chip">${MOD_LABELS[k]}</span>`
+  ).join('');
+}
+
+function calcDropInterval() {
+  const base = Math.max(100, 800 - (level - 1) * 70);
+  if (mods.fast) return Math.max(40,  Math.round(base * 0.3));
+  if (mods.slow) return Math.min(3000, Math.round(base * 2.8));
+  return base;
+}
+
+// ─────────────────────────────────────────────
+//  AI Block Image
+// ─────────────────────────────────────────────
+let blockImg     = null;
+let _blockProbe  = null;
+let _blockTimer  = null;
+let _blockDesc   = '';
+
+function strHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h, 33) ^ s.charCodeAt(i);
+  return h >>> 0;
+}
+
+function buildBlockUrl(desc) {
+  const seed   = strHash(desc.toLowerCase().trim()) % 1000000;
+  const prompt = encodeURIComponent(desc.trim());
+  return `https://image.pollinations.ai/prompt/${prompt}?width=256&height=256&seed=${seed}&model=turbo`;
+}
+
+function setBlockStatus(cls, msg) {
+  const el = document.getElementById('block-status');
+  if (!el) return;
+  el.className = 'block-status' + (cls ? ' ' + cls : '');
+  el.textContent = msg;
+}
+
+function updateBlockDesc(val) {
+  _blockDesc = val;
+  clearTimeout(_blockTimer);
+  if (!val.trim()) {
+    blockImg = null;
+    setBlockStatus('', '');
+    return;
+  }
+  setBlockStatus('ok', 'Generating…');
+  _blockTimer = setTimeout(() => doBlockGenerate(val), 700);
+}
+
+async function doBlockGenerate(val) {
+  if (_blockDesc !== val) return;
+  const url = buildBlockUrl(val);
+  console.log('[Block Drop Party] Block URL:', url);
+
+  const tryLoad = () => new Promise((resolve, reject) => {
+    if (_blockProbe) { try { _blockProbe.src = ''; } catch(_) {} }
+    _blockProbe = new Image();
+    const timer = setTimeout(() => { _blockProbe = null; reject(new Error('timeout')); }, 50000);
+    _blockProbe.onload  = () => { clearTimeout(timer); _blockProbe = null; resolve(); };
+    _blockProbe.onerror = () => { clearTimeout(timer); _blockProbe = null; reject(new Error('error')); };
+    _blockProbe.src = url;
+  });
+
+  setBlockStatus('ok', 'Generating… (up to 30s)');
+  try {
+    await tryLoad();
+  } catch(e) {
+    if (_blockDesc !== val) return;
+    for (let s = 17; s >= 0; s--) {
+      if (_blockDesc !== val) return;
+      setBlockStatus('ok', s > 0 ? `Rate limited — retrying in ${s}s…` : 'Retrying…');
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    if (_blockDesc !== val) return;
+    try {
+      await tryLoad();
+    } catch(e2) {
+      if (_blockDesc !== val) return;
+      blockImg = null;
+      setBlockStatus('err', 'Failed — clear & retype to retry.');
+      return;
+    }
+  }
+
+  if (_blockDesc !== val) return;
+  // Image is now browser-cached; load it into a persistent Image object
+  blockImg = new Image();
+  blockImg.src = url;
+  setBlockStatus('done', '✓ Applied to blocks!');
+}
+
+// ─────────────────────────────────────────────
+//  Cat face drawing  (CELL × CELL canvas units)
+// ─────────────────────────────────────────────
+function drawCatFace(context, cellX, cellY, color, alpha = 1) {
+  const ox = cellX * CELL;
+  const oy = cellY * CELL;
+
+  context.save();
+  context.globalAlpha = alpha;
+
+  // ── Use AI image if loaded ──
+  if (blockImg && blockImg.complete && blockImg.naturalWidth > 0) {
+    context.drawImage(blockImg, ox + 1, oy + 1, CELL - 2, CELL - 2);
+    // Subtle edge shadow to distinguish adjacent cells
+    context.strokeStyle = 'rgba(0,0,0,0.45)';
+    context.lineWidth = 1;
+    context.strokeRect(ox + 0.5, oy + 0.5, CELL - 1, CELL - 1);
+    context.restore();
+    return;
+  }
+
+  // ── Ears (triangles, same colour as fur) ──
+  context.fillStyle = color;
+  // Left ear
+  context.beginPath();
+  context.moveTo(ox + 2,  oy + 9);
+  context.lineTo(ox + 7,  oy + 1);
+  context.lineTo(ox + 13, oy + 9);
+  context.closePath();
+  context.fill();
+  // Right ear
+  context.beginPath();
+  context.moveTo(ox + 28, oy + 9);
+  context.lineTo(ox + 23, oy + 1);
+  context.lineTo(ox + 17, oy + 9);
+  context.closePath();
+  context.fill();
+
+  // ── Head body (rounded rect) ──
+  const hx = ox + 1, hy = oy + 7, hw = 28, hh = 22, hr = 5;
+  context.fillStyle = color;
+  context.beginPath();
+  context.moveTo(hx + hr, hy);
+  context.lineTo(hx + hw - hr, hy);
+  context.quadraticCurveTo(hx + hw, hy,      hx + hw,      hy + hr);
+  context.lineTo(hx + hw, hy + hh - hr);
+  context.quadraticCurveTo(hx + hw, hy + hh, hx + hw - hr, hy + hh);
+  context.lineTo(hx + hr, hy + hh);
+  context.quadraticCurveTo(hx,      hy + hh, hx,           hy + hh - hr);
+  context.lineTo(hx, hy + hr);
+  context.quadraticCurveTo(hx,      hy,      hx + hr,      hy);
+  context.closePath();
+  context.fill();
+  // Subtle outline
+  context.strokeStyle = 'rgba(0,0,0,0.22)';
+  context.lineWidth = 0.8;
+  context.stroke();
+
+  // ── Inner ears (pink) ──
+  context.fillStyle = 'rgba(255,130,150,0.70)';
+  context.beginPath();
+  context.moveTo(ox + 3,  oy + 9);
+  context.lineTo(ox + 7,  oy + 3);
+  context.lineTo(ox + 12, oy + 9);
+  context.closePath();
+  context.fill();
+  context.beginPath();
+  context.moveTo(ox + 27, oy + 9);
+  context.lineTo(ox + 23, oy + 3);
+  context.lineTo(ox + 18, oy + 9);
+  context.closePath();
+  context.fill();
+
+  // ── Eyes ──
+  context.fillStyle = '#111';
+  context.beginPath();
+  context.ellipse(ox + 9,  oy + 16, 2.8, 3.3, 0, 0, Math.PI * 2);
+  context.fill();
+  context.beginPath();
+  context.ellipse(ox + 21, oy + 16, 2.8, 3.3, 0, 0, Math.PI * 2);
+  context.fill();
+  // Shine
+  context.fillStyle = 'rgba(255,255,255,0.85)';
+  context.beginPath();
+  context.arc(ox + 10,   oy + 14.5, 1.1, 0, Math.PI * 2);
+  context.fill();
+  context.beginPath();
+  context.arc(ox + 22,   oy + 14.5, 1.1, 0, Math.PI * 2);
+  context.fill();
+
+  // ── Nose ──
+  context.fillStyle = '#ff5577';
+  context.beginPath();
+  context.moveTo(ox + 15, oy + 22);
+  context.lineTo(ox + 13, oy + 20);
+  context.lineTo(ox + 17, oy + 20);
+  context.closePath();
+  context.fill();
+
+  // ── Mouth ──
+  context.strokeStyle = '#2a2a2a';
+  context.lineWidth = 0.85;
+  context.lineCap = 'round';
+  // Center drop
+  context.beginPath();
+  context.moveTo(ox + 15, oy + 22);
+  context.lineTo(ox + 15, oy + 24);
+  context.stroke();
+  // Left curve
+  context.beginPath();
+  context.moveTo(ox + 15, oy + 24);
+  context.quadraticCurveTo(ox + 12, oy + 27, ox + 10, oy + 25);
+  context.stroke();
+  // Right curve
+  context.beginPath();
+  context.moveTo(ox + 15, oy + 24);
+  context.quadraticCurveTo(ox + 18, oy + 27, ox + 20, oy + 25);
+  context.stroke();
+
+  // ── Whiskers ──
+  context.strokeStyle = 'rgba(0,0,0,0.40)';
+  context.lineWidth = 0.6;
+  context.lineCap = 'butt';
+  context.beginPath(); context.moveTo(ox + 12, oy + 21); context.lineTo(ox + 1,  oy + 19); context.stroke();
+  context.beginPath(); context.moveTo(ox + 12, oy + 23); context.lineTo(ox + 1,  oy + 25); context.stroke();
+  context.beginPath(); context.moveTo(ox + 18, oy + 21); context.lineTo(ox + 29, oy + 19); context.stroke();
+  context.beginPath(); context.moveTo(ox + 18, oy + 23); context.lineTo(ox + 29, oy + 25); context.stroke();
+
+  context.restore();
+}
+
+// ─────────────────────────────────────────────
+//  Helpers
+// ─────────────────────────────────────────────
+function randomPiece() {
+  const name = PIECE_NAMES[Math.floor(Math.random() * PIECE_NAMES.length)];
+  const t    = TETROMINOES[name];
+  return { cells: t.cells.map(r => [...r]), color: t.color, x: 3, y: 0 };
+}
+
+function rotate(cells) {
+  return cells[0].map((_, i) => cells.map(row => row[i]).reverse());
+}
+
+function isValid(cells, dx, dy) {
+  for (let r = 0; r < cells.length; r++) {
+    for (let c = 0; c < cells[r].length; c++) {
+      if (!cells[r][c]) continue;
+      const nx = current.x + c + dx;
+      const ny = current.y + r + dy;
+      if (nx < 0 || nx >= COLS || ny >= ROWS) return false;
+      if (ny >= 0 && board[ny][nx]) return false;
+    }
+  }
+  return true;
+}
+
+function lock() {
+  // ── Bouncy: pop up once before locking ──
+  if (mods.bouncy && !current.bounced) {
+    current.bounced = true;
+    if      (isValid(current.cells, 0, -2)) current.y -= 2;
+    else if (isValid(current.cells, 0, -1)) current.y -= 1;
+    return; // re-enter fall loop
+  }
+
+  // Check game over
+  for (let r = 0; r < current.cells.length; r++)
+    for (let c = 0; c < current.cells[r].length; c++)
+      if (current.cells[r][c] && current.y + r < 0) { endGame(); return; }
+
+  // Collect cells to place
+  const toPlace = [];
+  for (let r = 0; r < current.cells.length; r++)
+    for (let c = 0; c < current.cells[r].length; c++)
+      if (current.cells[r][c]) toPlace.push({ row: current.y + r, col: current.x + c });
+
+  // ── Split: each cell gravity-drops to column bottom independently ──
+  if (mods.split) {
+    for (const { row, col } of toPlace) {
+      let target = row;
+      for (let r2 = row + 1; r2 < ROWS; r2++) {
+        if (!board[r2][col]) target = r2; else break;
+      }
+      board[target][col] = current.color;
+    }
+  } else {
+    for (const { row, col } of toPlace) board[row][col] = current.color;
+  }
+
+  const placedSet = new Set(toPlace.map(p => `${p.row},${p.col}`));
+
+  // ── Guns: shoot one bullet down from each placed cell ──
+  if (mods.guns) {
+    for (const { row, col } of toPlace) {
+      for (let r2 = row + 1; r2 < ROWS; r2++) {
+        if (board[r2][col] && !placedSet.has(`${r2},${col}`)) {
+          board[r2][col] = null; break;
+        }
+      }
+    }
+  }
+
+  // ── Explode: blast radius clears neighbors (not piece itself) ──
+  if (mods.explode) {
+    for (const { row, col } of toPlace) {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const er = row + dr, ec = col + dc;
+        if (placedSet.has(`${er},${ec}`)) continue;
+        if (er >= 0 && er < ROWS && ec >= 0 && ec < COLS) board[er][ec] = null;
+      }
+    }
+  }
+
+  clearLines();
+  spawnNext();
+}
+
+function clearLines() {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(c => c)) {
+      board.splice(r, 1);
+      board.unshift(new Array(COLS).fill(null));
+      cleared++;
+      r++;
+    }
+  }
+  if (cleared) {
+    score += LINE_SCORES[cleared] * level;
+    lines += cleared;
+    level        = Math.floor(lines / 10) + 1;
+    dropInterval = calcDropInterval();
+    updateHUD();
+    checkMeowMilestone();
+  }
+}
+
+function spawnNext() {
+  current = next;
+  next    = randomPiece();
+  if (!isValid(current.cells, 0, 0)) { endGame(); }
+  drawNext();
+}
+
+function hardDrop() {
+  let dy = 0;
+  while (isValid(current.cells, 0, dy + 1)) dy++;
+  current.y += dy;
+  score += dy * 2;
+  updateHUD();
+  checkMeowMilestone();
+  lock();
+}
+
+function updateHUD() {
+  scoreDisplay.textContent = score.toLocaleString();
+  levelDisplay.textContent = level;
+  linesDisplay.textContent = lines;
+}
+
+// ─────────────────────────────────────────────
+//  Meowvalous! milestone
+// ─────────────────────────────────────────────
+function checkMeowMilestone() {
+  if (score >= nextMeowMilestone) {
+    nextMeowMilestone  = Math.floor(score / 100) * 100 + 100;
+    meowvalousTimer    = 115; // ~1.9 s at 60 fps
+    currentHypePhrase  = HYPE_PHRASES[Math.floor(Math.random() * HYPE_PHRASES.length)];
+  }
+}
+
+// ─────────────────────────────────────────────
+//  Drawing
+// ─────────────────────────────────────────────
+function drawBoard() {
+  // Background
+  ctx.fillStyle = '#0a0a18';
+  ctx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+
+  // Grid lines
+  ctx.strokeStyle = '#181830';
+  ctx.lineWidth   = 0.5;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      ctx.strokeRect(c * CELL, r * CELL, CELL, CELL);
+
+  // Locked cats
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (board[r][c]) drawCatFace(ctx, c, r, board[r][c]);
+
+  if (!current) return;
+
+  // Ghost
+  let ghostY = 0;
+  while (isValid(current.cells, 0, ghostY + 1)) ghostY++;
+  for (let r = 0; r < current.cells.length; r++)
+    for (let c = 0; c < current.cells[r].length; c++)
+      if (current.cells[r][c])
+        drawCatFace(ctx, current.x + c, current.y + r + ghostY, current.color, 0.14);
+
+  // Active piece (ghost modifier makes it nearly invisible)
+  const activeAlpha = mods.ghost ? 0.22 : 1;
+  for (let r = 0; r < current.cells.length; r++)
+    for (let c = 0; c < current.cells[r].length; c++)
+      if (current.cells[r][c])
+        drawCatFace(ctx, current.x + c, current.y + r, current.color, activeAlpha);
+
+  // ── Meowvalous! overlay ──
+  if (meowvalousTimer > 0) {
+    meowvalousTimer--;
+    const t        = meowvalousTimer / 115; // 1→0
+    const progress = 1 - t;                 // 0→1
+
+    let alpha;
+    if (progress < 0.08)       alpha = progress / 0.08;
+    else if (progress > 0.80)  alpha = (1 - progress) / 0.20;
+    else                       alpha = 1;
+
+    const scale = progress < 0.12 ? 0.4 + (progress / 0.12) * 0.6 : 1;
+
+    ctx.save();
+    ctx.translate(boardCanvas.width / 2, boardCanvas.height / 2);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+
+    ctx.font         = 'bold 30px Arial';
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Shadow
+    // Auto-size font to fit the board width
+    const maxW  = boardCanvas.width * 0.88;
+    let   fsize = 26;
+    ctx.font = `bold ${fsize}px Arial`;
+    while (ctx.measureText(currentHypePhrase).width > maxW && fsize > 12) {
+      fsize--;
+      ctx.font = `bold ${fsize}px Arial`;
+    }
+
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillText(currentHypePhrase, 3, 3);
+
+    // Gradient fill
+    const grad = ctx.createLinearGradient(-150, -18, 150, 18);
+    grad.addColorStop(0,   '#FFD700');
+    grad.addColorStop(0.5, '#FFFAAA');
+    grad.addColorStop(1,   '#FF8C00');
+    ctx.fillStyle = grad;
+    ctx.fillText(currentHypePhrase, 0, 0);
+
+    ctx.restore();
+  }
+}
+
+function drawNext() {
+  nctx.fillStyle = '#16162a';
+  nctx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (!next) return;
+
+  // Scale so 4×4 cells fit inside the 100×100 canvas
+  const previewCell = 22;
+  const startX = Math.floor((nextCanvas.width  - 4 * previewCell) / 2);
+  const startY = Math.floor((nextCanvas.height - 4 * previewCell) / 2);
+
+  nctx.save();
+  nctx.translate(startX, startY);
+  nctx.scale(previewCell / CELL, previewCell / CELL);
+  for (let r = 0; r < next.cells.length; r++)
+    for (let c = 0; c < next.cells[r].length; c++)
+      if (next.cells[r][c])
+        drawCatFace(nctx, c, r, next.color);
+  nctx.restore();
+}
+
+// ─────────────────────────────────────────────
+//  Game-over Meow! animation
+// ─────────────────────────────────────────────
+function startMeowAnimation() {
+  meowParticles = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c]) {
+        meowParticles.push({
+          x:       c * CELL + CELL / 2,
+          y:       r * CELL + CELL / 3,
+          vy:      -(0.4 + Math.random() * 0.8),
+          opacity: 0,
+          delay:   Math.floor(Math.random() * 45),
+          frame:   0,
+        });
+      }
+    }
+  }
+
+  let totalFrames = 0;
+
+  function step() {
+    totalFrames++;
+    drawBoard(); // static board (game is stopped)
+
+    for (const p of meowParticles) {
+      p.frame++;
+      if (p.frame < p.delay) continue;
+
+      const lf = p.frame - p.delay;
+      p.y += p.vy;
+      p.opacity = lf < 8
+        ? lf / 8
+        : lf > 45
+          ? Math.max(0, 1 - (lf - 45) / 25)
+          : 1;
+
+      if (p.opacity <= 0) continue;
+
+      ctx.save();
+      ctx.globalAlpha  = p.opacity;
+      ctx.font         = 'bold 10px Arial';
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth    = 2.5;
+      ctx.strokeStyle  = 'rgba(0,0,0,0.6)';
+      ctx.fillStyle    = '#ffffff';
+      ctx.strokeText('Meow!', p.x, p.y);
+      ctx.fillText('Meow!', p.x, p.y);
+      ctx.restore();
+    }
+
+    if (totalFrames < 110) {
+      meowAnimId = requestAnimationFrame(step);
+    } else {
+      meowAnimId = null;
+      finalScoreEl.textContent = 'Score: ' + score.toLocaleString();
+      gameoverScreen.style.display = 'flex';
+    }
+  }
+
+  meowAnimId = requestAnimationFrame(step);
+}
+
+// ─────────────────────────────────────────────
+//  Game loop
+// ─────────────────────────────────────────────
+let lastTime = 0;
+
+function loop(timestamp) {
+  if (!gameRunning || paused) return;
+  const delta = timestamp - lastTime;
+
+  // ── Spin: auto-rotate piece every 500 ms ──
+  if (mods.spin) {
+    spinTimer += delta;
+    if (spinTimer >= 500) {
+      spinTimer = 0;
+      const rotated = rotate(current.cells);
+      for (const kick of [0, -1, 1]) {
+        if (isValid(rotated, kick, 0)) { current.cells = rotated; current.x += kick; break; }
+      }
+    }
+  }
+
+  // ── Rainbow: cycle hue on active piece ──
+  if (mods.rainbow) {
+    rainbowHue   = (rainbowHue + 2.5) % 360;
+    current.color = `hsl(${rainbowHue},85%,55%)`;
+  }
+
+  // ── Wind: periodic sideways gust ──
+  if (mods.wind) {
+    windTimer     += delta;
+    windPushTimer += delta;
+    if (windTimer >= 1800) { windTimer = 0; windDir = Math.random() < 0.5 ? -1 : 1; }
+    if (windPushTimer >= 380) {
+      windPushTimer = 0;
+      if (isValid(current.cells, windDir, 0)) current.x += windDir;
+    }
+  }
+
+  // ── Drunk: random occasional sideways stumble ──
+  if (mods.drunk) {
+    drunkTimer += delta;
+    if (drunkTimer >= 700 + Math.random() * 500) {
+      drunkTimer = 0;
+      const d = Math.random() < 0.5 ? -1 : 1;
+      if (isValid(current.cells, d, 0)) current.x += d;
+    }
+  }
+
+  dropTimer += delta;
+  if (dropTimer >= dropInterval) {
+    dropTimer = 0;
+    if (isValid(current.cells, 0, 1)) { current.y++; }
+    else                              { lock(); }
+  }
+
+  drawBoard();
+  lastTime = timestamp;
+  animId   = requestAnimationFrame(loop);
+}
+
+// ─────────────────────────────────────────────
+//  Game lifecycle
+// ─────────────────────────────────────────────
+function startGame() {
+  if (meowAnimId) { cancelAnimationFrame(meowAnimId); meowAnimId = null; }
+
+  mods = parseMods(document.getElementById('mod-desc')?.value || '');
+  spinTimer = windTimer = windPushTimer = drunkTimer = rainbowHue = 0;
+  windDir   = 1;
+
+  board             = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+  score             = 0;
+  level             = 1;
+  lines             = 0;
+  dropInterval      = calcDropInterval();
+  dropTimer         = 0;
+  gameRunning       = true;
+  paused            = false;
+  meowvalousTimer   = 0;
+  nextMeowMilestone = 100;
+
+  next    = randomPiece();
+  current = randomPiece();
+  drawNext();
+  updateHUD();
+
+  startScreen.style.display    = 'none';
+  pauseScreen.style.display    = 'none';
+  gameoverScreen.style.display = 'none';
+
+  cancelAnimationFrame(animId);
+  lastTime = performance.now();
+  animId   = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  gameRunning = false;
+  cancelAnimationFrame(animId);
+  startMeowAnimation();
+}
+
+function togglePause() {
+  if (!gameRunning) return;
+  paused = !paused;
+  pauseScreen.style.display = paused ? 'flex' : 'none';
+  if (!paused) {
+    lastTime = performance.now();
+    animId   = requestAnimationFrame(loop);
+  }
+}
+
+// ─────────────────────────────────────────────
+//  Input
+// ─────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (!gameRunning || paused) {
+    if (e.code === 'KeyP') togglePause();
+    return;
+  }
+
+  switch (e.code) {
+    case 'ArrowLeft': {
+      const dx = mods.reverse ? 1 : -1;
+      if (isValid(current.cells, dx, 0)) current.x += dx;
+      break;
+    }
+    case 'ArrowRight': {
+      const dx = mods.reverse ? -1 : 1;
+      if (isValid(current.cells, dx, 0)) current.x += dx;
+      break;
+    }
+    case 'ArrowDown':
+      if (isValid(current.cells, 0, 1)) {
+        current.y++;
+        score++;
+        updateHUD();
+        checkMeowMilestone();
+      } else lock();
+      break;
+    case 'ArrowUp':
+    case 'KeyZ': {
+      const rotated = rotate(current.cells);
+      for (const kick of [0, -1, 1, -2, 2]) {
+        if (isValid(rotated, kick, 0)) {
+          current.cells = rotated;
+          current.x    += kick;
+          break;
+        }
+      }
+      break;
+    }
+    case 'Space':
+      e.preventDefault();
+      hardDrop();
+      break;
+    case 'KeyP':
+      togglePause();
+      break;
+  }
+  drawBoard();
+});
+
+document.getElementById('start-btn').addEventListener('click',  startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+document.getElementById('resume-btn').addEventListener('click',  togglePause);
+
+// ── Touch controls ──
+function touchAction(action) {
+  if (!gameRunning && action !== 'pause') return;
+  switch(action) {
+    case 'left':  { const d = mods.reverse ? 1 : -1; if(isValid(current.cells, d, 0)) current.x += d; break; }
+    case 'right': { const d = mods.reverse ? -1 : 1; if(isValid(current.cells, d, 0)) current.x += d; break; }
+    case 'rotate': { const rot = rotate(current.cells); for(const k of [0,-1,1,-2,2]) if(isValid(rot,k,0)){current.cells=rot;current.x+=k;break;} break; }
+    case 'soft': { if(isValid(current.cells,0,1)){current.y++;score++;updateHUD();checkMeowMilestone();}else lock(); break; }
+    case 'drop': hardDrop(); break;
+    case 'pause': togglePause(); break;
+  }
+  drawBoard();
+}
+let _holdTimer = null;
+function startHold(action){ touchAction(action); _holdTimer = setInterval(() => touchAction(action), 100); }
+function stopHold(){ clearInterval(_holdTimer); _holdTimer = null; }
+['left','right','soft'].forEach(a => {
+  const b = document.getElementById(`btn-${a}`);
+  b.addEventListener('touchstart', e => { e.preventDefault(); startHold(a); }, { passive: false });
+  b.addEventListener('touchend',   e => { e.preventDefault(); stopHold(); });
+  b.addEventListener('touchcancel', stopHold);
+});
+['rotate','drop','pause'].forEach(a => {
+  const b = document.getElementById(`btn-${a}`);
+  b.addEventListener('touchstart', e => { e.preventDefault(); touchAction(a); }, { passive: false });
+});
+// Swipe gestures on canvas
+let _tx = 0, _ty = 0;
+boardCanvas.addEventListener('touchstart', e => { _tx = e.touches[0].clientX; _ty = e.touches[0].clientY; e.preventDefault(); }, { passive: false });
+boardCanvas.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - _tx;
+  const dy = e.changedTouches[0].clientY - _ty;
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) { touchAction('rotate'); return; }
+  if (Math.abs(dx) > Math.abs(dy)) touchAction(dx > 0 ? 'right' : 'left');
+  else if (dy > 0) touchAction('drop');
+  e.preventDefault();
+}, { passive: false });
+
+// ── Initial blank draw ──
+ctx.fillStyle  = '#0a0a18';
+ctx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+nctx.fillStyle = '#16162a';
+nctx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+</script>
+</body>
+</html>

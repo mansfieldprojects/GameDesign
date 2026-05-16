@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #0d0d1a; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; min-height: 100vh;
+  font-family: 'Segoe UI', Arial, sans-serif; color: #fff; user-select: none;
+}
+h1 { font-size: 2rem; font-weight: 900; color: #ffd060; letter-spacing: 2px; margin-bottom: 4px; }
+#subtitle { color: #665522; font-size: 0.85rem; margin-bottom: 14px; }
+#hud { display: flex; gap: 24px; margin-bottom: 12px; }
+.score-box {
+  background: #1a1a30; border: 1px solid #3a3a50; border-radius: 8px;
+  padding: 8px 20px; text-align: center; min-width: 80px;
+}
+.score-label { font-size: 0.65rem; color: #776655; letter-spacing: 1px; text-transform: uppercase; }
+.score-val { font-size: 1.4rem; font-weight: 800; color: #ffd060; }
+#board {
+  background: #1a1830; border-radius: 12px; padding: 10px;
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 8px;
+  width: 320px;
+}
+.cell {
+  width: 68px; height: 68px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 1.4rem;
+  transition: background 0.08s;
+  position: relative; overflow: hidden;
+}
+.cell.pop { animation: pop 0.12s ease-out; }
+@keyframes pop { 0%{transform:scale(0.7)} 60%{transform:scale(1.08)} 100%{transform:scale(1)} }
+.overlay-msg {
+  position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+  background: rgba(10,10,26,0.85); z-index: 10; flex-direction: column; gap: 14px;
+}
+.overlay-msg.show { display: flex; }
+.big-text { font-size: 2.2rem; font-weight: 900; color: #ffd060; }
+.sub-text { font-size: 1rem; color: #aa9966; }
+.play-btn {
+  background: linear-gradient(135deg, #cc8800, #ffd060); color: #0d0d1a;
+  font-weight: 800; font-size: 1rem; border: none; border-radius: 24px;
+  padding: 11px 32px; cursor: pointer; letter-spacing: 1px;
+}
+.play-btn:hover { opacity: 0.85; }
+#new-game-btn {
+  margin-top: 14px; background: rgba(255,208,96,0.12);
+  border: 1px solid rgba(255,208,96,0.3); color: #ffd060;
+  border-radius: 20px; padding: 7px 20px; font-size: 0.85rem;
+  font-weight: 700; cursor: pointer; letter-spacing: 1px;
+}
+#new-game-btn:hover { background: rgba(255,208,96,0.22); }
+#back-btn { margin-top: 18px; color: #443322; font-size: 0.82rem; text-decoration: none; letter-spacing: 1px; }
+#back-btn:hover { color: #ffd060; }
+</style>
+</head>
+<body>
+<h1>2048</h1>
+<p id="subtitle">Combine tiles to reach 2048!</p>
+<div id="hud">
+  <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="score">0</div></div>
+  <div class="score-box"><div class="score-label">Best</div><div class="score-val" id="best">0</div></div>
+</div>
+<div id="board"></div>
+<button id="new-game-btn">New Game</button>
+<a href="index.html" id="back-btn">← Back to Game Hub</a>
+
+<div class="overlay-msg" id="overlay">
+  <div class="big-text" id="ov-title">GAME OVER</div>
+  <div class="sub-text" id="ov-sub">No more moves!</div>
+  <button class="play-btn" id="ov-btn">▶ PLAY AGAIN</button>
+</div>
+
+<script>
+const COLORS = {
+  0:   ['#14142a','#444'],
+  2:   ['#2a2a50','#e0d0b0'],
+  4:   ['#30305a','#f0e0a0'],
+  8:   ['#8b4500','#fff'],
+  16:  ['#aa5500','#fff'],
+  32:  ['#cc2244','#fff'],
+  64:  ['#dd1133','#fff'],
+  128: ['#ddaa00','#fff'],
+  256: ['#ffcc00','#0d0d1a'],
+  512: ['#ffdd22','#0d0d1a'],
+  1024:['#ffe044','#0d0d1a'],
+  2048:['#ffd060','#0d0d1a'],
+};
+
+let grid, score, best = 0;
+
+function newGame() {
+  grid = Array.from({length:4}, () => [0,0,0,0]);
+  score = 0;
+  addRandom(); addRandom();
+  render();
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function addRandom() {
+  const empty = [];
+  grid.forEach((row,r) => row.forEach((v,c) => { if (!v) empty.push([r,c]); }));
+  if (!empty.length) return;
+  const [r,c] = empty[Math.floor(Math.random()*empty.length)];
+  grid[r][c] = Math.random() < 0.85 ? 2 : 4;
+  return [r,c];
+}
+
+function render(newCell) {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  grid.forEach((row, r) => row.forEach((v, c) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    const [bg, fg] = COLORS[Math.min(v, 2048)] || ['#cc44ff','#fff'];
+    cell.style.background = bg;
+    cell.style.color = fg;
+    if (v) cell.textContent = v;
+    if (newCell && newCell[0]===r && newCell[1]===c) cell.classList.add('pop');
+    board.appendChild(cell);
+  }));
+  document.getElementById('score').textContent = score;
+  if (score > best) { best = score; document.getElementById('best').textContent = best; }
+}
+
+function slide(row) {
+  let arr = row.filter(v => v);
+  let gained = 0;
+  for (let i = 0; i < arr.length - 1; i++) {
+    if (arr[i] === arr[i+1]) {
+      arr[i] *= 2; gained += arr[i]; arr.splice(i+1,1); i++;
+    }
+  }
+  while (arr.length < 4) arr.push(0);
+  return { row: arr, gained };
+}
+
+function move(dir) {
+  let moved = false;
+  let totalGained = 0;
+
+  if (dir === 'left' || dir === 'right') {
+    grid.forEach((row, r) => {
+      const line = dir === 'right' ? [...row].reverse() : row;
+      const { row: slid, gained } = slide(line);
+      const newRow = dir === 'right' ? slid.reverse() : slid;
+      if (newRow.join() !== row.join()) moved = true;
+      grid[r] = newRow;
+      totalGained += gained;
+    });
+  } else {
+    for (let c = 0; c < 4; c++) {
+      const col = grid.map(r => r[c]);
+      const line = dir === 'down' ? [...col].reverse() : col;
+      const { row: slid, gained } = slide(line);
+      const newCol = dir === 'down' ? slid.reverse() : slid;
+      newCol.forEach((v,r) => { if (v !== grid[r][c]) moved = true; grid[r][c] = v; });
+      totalGained += gained;
+    }
+  }
+
+  if (moved) {
+    score += totalGained;
+    const nc = addRandom();
+    render(nc);
+    if (checkWin()) showOverlay('YOU WIN! 🎉', `Score: ${score}`, true);
+    else if (checkLose()) showOverlay('GAME OVER', 'No more moves!', false);
+  }
+}
+
+function checkWin() { return grid.some(row => row.some(v => v >= 2048)); }
+function checkLose() {
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    if (!grid[r][c]) return false;
+    if (c < 3 && grid[r][c] === grid[r][c+1]) return false;
+    if (r < 3 && grid[r][c] === grid[r+1][c]) return false;
+  }
+  return true;
+}
+
+function showOverlay(title, sub) {
+  document.getElementById('ov-title').textContent = title;
+  document.getElementById('ov-sub').textContent = sub;
+  document.getElementById('overlay').classList.add('show');
+}
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  const map = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down' };
+  if (map[e.key]) { e.preventDefault(); move(map[e.key]); }
+});
+
+// Swipe
+let _tx, _ty;
+document.getElementById('board').addEventListener('touchstart', e => { _tx=e.touches[0].clientX; _ty=e.touches[0].clientY; e.preventDefault(); }, {passive:false});
+document.getElementById('board').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - _tx;
+  const dy = e.changedTouches[0].clientY - _ty;
+  if (Math.abs(dx) < 15 && Math.abs(dy) < 15) return;
+  if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+  else move(dy > 0 ? 'down' : 'up');
+  e.preventDefault();
+}, {passive:false});
+
+document.getElementById('new-game-btn').addEventListener('click', newGame);
+document.getElementById('ov-btn').addEventListener('click', newGame);
+
+newGame();
+</script>
+</body>
+</html>
