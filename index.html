@@ -3,138 +3,674 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Game Hub</title>
+<title>ZAPPAVERSE – 10 Wildly Fun Games!</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: #0d0d1a; min-height: 100vh; display: flex; flex-direction: column;
-    align-items: center; font-family: 'Segoe UI', Arial, sans-serif; color: #fff;
-    padding: 40px 20px 60px;
-  }
-  h1 {
-    font-size: 2.4rem; font-weight: 900; letter-spacing: 2px; margin-bottom: 8px;
-    background: linear-gradient(90deg, #ff8c50, #ffb060, #ffe090, #ffb060, #ff8c50);
-    background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text; animation: shimmer 3s linear infinite;
-  }
-  @keyframes shimmer { to { background-position: 200% center; } }
-  .subtitle { color: #9090bb; font-size: 1rem; margin-bottom: 48px; letter-spacing: 1px; }
-  .game-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 18px; max-width: 960px; width: 100%;
-  }
-  .game-card {
-    background: linear-gradient(145deg, #161628, #1e1e38); border: 2px solid #3a3a5c;
-    border-radius: 16px; padding: 22px 20px; display: flex; flex-direction: column;
-    gap: 9px; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-    text-decoration: none; color: inherit; cursor: pointer;
-  }
-  .game-card:hover {
-    border-color: var(--accent);
-    box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 28%, transparent);
-    transform: translateY(-3px);
-  }
-  .game-card:active { transform: translateY(-1px); }
-  .card-top { display: flex; align-items: center; gap: 12px; }
-  .card-icon { font-size: 2.2rem; line-height: 1; flex-shrink: 0; }
-  .card-title { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent); }
-  .card-desc { font-size: 0.85rem; color: #a0a0cc; line-height: 1.5; }
-  .card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
-  .tag {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-    color: var(--accent); border-radius: 20px; padding: 2px 9px;
-    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.5px;
-  }
-  .play-arrow {
-    margin-top: 4px; align-self: flex-end;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 65%, #000), var(--accent));
-    color: #0d0d1a; font-weight: 800; font-size: 0.82rem; letter-spacing: 1px;
-    padding: 7px 16px; border-radius: 18px; border: none; cursor: pointer; transition: opacity 0.15s;
-  }
-  .game-card:hover .play-arrow { opacity: 0.88; }
-  footer { margin-top: 56px; color: #555577; font-size: 0.82rem; letter-spacing: 0.5px; }
-  @media (max-width: 520px) { h1 { font-size: 1.7rem; } .game-grid { grid-template-columns: 1fr; } }
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap');
+
+:root {
+  --pink: #ff4da6;
+  --purple: #a855f7;
+  --blue: #3b82f6;
+  --cyan: #22d3ee;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --orange: #fb923c;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #07071a;
+  font-family: 'Nunito', 'Segoe UI', Arial, sans-serif;
+  color: #fff;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── Starfield ── */
+#starfield {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.star {
+  position: absolute; border-radius: 50%;
+  background: #fff; animation: twinkle linear infinite;
+}
+@keyframes twinkle {
+  0%,100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.4); }
+}
+
+/* ── Floating emojis ── */
+#floaters {
+  position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden;
+}
+.floater {
+  position: absolute; font-size: 2rem; opacity: 0.18;
+  animation: floatUp linear infinite;
+}
+@keyframes floatUp {
+  0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.2; }
+  90%  { opacity: 0.15; }
+  100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+}
+
+/* ── Main content ── */
+#content { position: relative; z-index: 2; }
+
+/* ── HERO ── */
+#hero {
+  text-align: center;
+  padding: 60px 20px 40px;
+  position: relative;
+}
+
+.logo-wrap {
+  display: inline-block;
+  position: relative;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.logo {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(3.5rem, 12vw, 7rem);
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #facc15, #fb923c, #ff4da6, #a855f7, #3b82f6, #22d3ee, #4ade80);
+  background-size: 300% 300%;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: logoShift 4s ease infinite;
+  filter: drop-shadow(0 0 30px rgba(168,85,247,0.5));
+  transition: transform 0.15s;
+}
+.logo:active { transform: scale(0.96); }
+
+@keyframes logoShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.logo-zap {
+  position: absolute; top: -18px; right: -24px;
+  font-size: 2.2rem; animation: zapSpin 2.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px #facc15);
+}
+@keyframes zapSpin {
+  0%,100% { transform: rotate(-10deg) scale(1); }
+  50% { transform: rotate(15deg) scale(1.2); }
+}
+
+.hero-sub {
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  font-weight: 700;
+  color: #c4b5fd;
+  margin-bottom: 20px;
+  letter-spacing: 0.5px;
+}
+
+/* Bouncing badges */
+.badge-row {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  margin-bottom: 32px;
+}
+.badge {
+  padding: 8px 18px; border-radius: 999px;
+  font-weight: 900; font-size: 0.9rem; letter-spacing: 0.5px;
+  animation: badgeBounce 2s ease-in-out infinite;
+  cursor: default;
+}
+.badge:nth-child(1) { background: linear-gradient(135deg,#facc15,#fb923c); color:#07071a; animation-delay:0s; }
+.badge:nth-child(2) { background: linear-gradient(135deg,#ff4da6,#a855f7); color:#fff; animation-delay:0.2s; }
+.badge:nth-child(3) { background: linear-gradient(135deg,#3b82f6,#22d3ee); color:#fff; animation-delay:0.4s; }
+.badge:nth-child(4) { background: linear-gradient(135deg,#4ade80,#22d3ee); color:#07071a; animation-delay:0.6s; }
+@keyframes badgeBounce {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-5px); }
+}
+
+/* ── About section ── */
+#about {
+  background: linear-gradient(135deg, rgba(168,85,247,0.12), rgba(59,130,246,0.12));
+  border: 2px solid rgba(168,85,247,0.25);
+  border-radius: 24px;
+  max-width: 860px;
+  margin: 0 auto 48px;
+  padding: 32px 28px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+#about::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at top, rgba(168,85,247,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.about-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  color: #facc15;
+  margin-bottom: 12px;
+  text-shadow: 0 0 20px rgba(250,204,21,0.4);
+}
+
+.about-body {
+  font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+  color: #c4b5fd;
+  line-height: 1.75;
+  max-width: 640px;
+  margin: 0 auto 24px;
+}
+.about-body b { color: #fff; }
+.about-body .highlight { color: #facc15; font-weight: 800; }
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+.feature-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  padding: 18px 12px;
+  transition: transform 0.2s, background 0.2s;
+  cursor: default;
+}
+.feature-card:hover {
+  transform: translateY(-4px) scale(1.03);
+  background: rgba(255,255,255,0.1);
+}
+.feature-icon { font-size: 2.2rem; margin-bottom: 6px; }
+.feature-label {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  color: #fff;
+  margin-bottom: 3px;
+}
+.feature-desc { font-size: 0.75rem; color: #9ca3af; }
+
+/* ── Pick a game ── */
+.section-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  text-align: center;
+  margin-bottom: 28px;
+  color: #fff;
+}
+.section-title span {
+  background: linear-gradient(135deg, #fb923c, #ff4da6);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Game grid ── */
+#games-section {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 20px;
+}
+
+.game-card {
+  background: linear-gradient(145deg, #0f0f2a, #181830);
+  border: 2px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 22px 20px 18px;
+  display: flex; flex-direction: column; gap: 10px;
+  text-decoration: none; color: inherit; cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  position: relative; overflow: hidden;
+}
+.game-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--c1), var(--c2));
+  opacity: 0.8;
+}
+.game-card:hover {
+  transform: translateY(-5px) scale(1.01);
+  border-color: var(--c1);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 30px color-mix(in srgb, var(--c1) 25%, transparent);
+}
+.game-card:active { transform: translateY(-2px) scale(1.0); }
+
+.card-top { display: flex; align-items: center; gap: 14px; }
+.card-icon {
+  font-size: 2.6rem; line-height: 1; flex-shrink: 0;
+  animation: iconWobble 3s ease-in-out infinite;
+}
+@keyframes iconWobble {
+  0%,100% { transform: rotate(-3deg); }
+  50%      { transform: rotate(3deg); }
+}
+.card-icon:hover { animation: none; transform: scale(1.2) rotate(10deg); transition: transform 0.15s; }
+
+.card-info {}
+.card-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.3rem;
+  background: linear-gradient(90deg, var(--c1), var(--c2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 2px;
+}
+.card-genre {
+  font-size: 0.72rem; color: #6b7280; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+
+.card-desc {
+  font-size: 0.88rem;
+  color: #a0a0cc;
+  line-height: 1.55;
+  flex: 1;
+}
+
+.card-features {
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+.feat {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #d1d5db;
+  border-radius: 20px; padding: 2px 9px;
+  font-size: 0.7rem; font-weight: 700;
+}
+
+.play-btn-wrap { display: flex; justify-content: flex-end; margin-top: 4px; }
+.play-btn {
+  background: linear-gradient(135deg, var(--c1), var(--c2));
+  color: #07071a; font-weight: 900; font-size: 0.88rem;
+  letter-spacing: 1px; padding: 9px 22px; border-radius: 99px;
+  border: none; cursor: pointer;
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--c1) 35%, transparent);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.play-btn:hover { transform: scale(1.06); }
+.play-btn:active { transform: scale(0.96); }
+
+/* ── Footer ── */
+#footer {
+  text-align: center;
+  padding: 30px 20px 40px;
+  position: relative; z-index: 2;
+  color: #4b5563;
+  font-size: 0.85rem;
+}
+#footer b { color: #7c3aed; }
+
+/* ── Confetti burst ── */
+.burst {
+  position: fixed; pointer-events: none; z-index: 9999;
+  width: 0; height: 0;
+}
+.confetti-piece {
+  position: absolute; width: 8px; height: 8px;
+  border-radius: 2px;
+  animation: confettiFall 0.9s ease-out forwards;
+}
+@keyframes confettiFall {
+  0%   { transform: translate(0,0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) rotate(720deg); opacity: 0; }
+}
+
+/* ── Scroll reveal ── */
+.reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.5s, transform 0.5s; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 600px) {
+  #hero { padding: 40px 16px 28px; }
+  #about { margin: 0 16px 36px; padding: 22px 18px; }
+  .feature-grid { grid-template-columns: 1fr 1fr; }
+}
 </style>
 </head>
 <body>
-<h1>🎮 GAME HUB</h1>
-<p class="subtitle">10 games · AI visuals · Custom modifiers · Pick and play</p>
 
-<div class="game-grid">
+<!-- Stars -->
+<div id="starfield"></div>
+<!-- Floating emojis -->
+<div id="floaters"></div>
 
-  <a class="game-card" href="tetris.html" style="--accent:#ffb060">
-    <div class="card-top"><div class="card-icon">🧱</div><div class="card-title">Block Drop Party</div></div>
-    <div class="card-desc">Stack the blocks, clear the lines! Type any description to AI-skin the blocks, then twist the physics with modifiers like guns, explosions, and drunk mode.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">AI Blocks</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
+<div id="content">
 
-  <a class="game-card" href="play8.html" style="--accent:#80ccff">
-    <div class="card-top"><div class="card-icon">🃏</div><div class="card-title">Play 8</div></div>
-    <div class="card-desc">Golf-style card game for up to 8 players. Flip, swap, and strategize to the lowest score. Generate any AI card back you can imagine.</div>
-    <div class="card-tags"><span class="tag">Up to 8 Players</span><span class="tag">Card Game</span><span class="tag">AI Card Backs</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
+<!-- ═══ HERO ═══ -->
+<section id="hero">
+  <div class="logo-wrap" id="logo-wrap">
+    <div class="logo" id="logo">ZAPPAVERSE</div>
+    <div class="logo-zap">⚡</div>
+  </div>
+  <p class="hero-sub">🌍 A whole universe of wildly fun games — right in your browser!</p>
+  <div class="badge-row">
+    <div class="badge">🎮 10 Epic Games</div>
+    <div class="badge">🤖 AI Magic Inside</div>
+    <div class="badge">⚡ Wild Modifiers</div>
+    <div class="badge">📱 Play Anywhere</div>
+  </div>
+</section>
 
-  <a class="game-card" href="noodle-chaos.html" style="--accent:#6eff8a">
-    <div class="card-top"><div class="card-icon">🐍</div><div class="card-title">Noodle Chaos</div></div>
-    <div class="card-desc">Eat. Grow. Survive the madness. AI-skin the food, then warp the gameplay: fat snake, drunk drift, turbo speed, reverse controls, and more.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">AI Food</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
+<!-- ═══ ABOUT ═══ -->
+<section style="padding: 0 20px; position:relative; z-index:2;">
+<div id="about" class="reveal">
+  <div class="about-title">🚀 Welcome to the ZAPPAVERSE!</div>
+  <p class="about-body">
+    ZAPPAVERSE is your <b>totally free, no-download, no-login</b> arcade packed with
+    <span class="highlight">10 awesome games</span> — from smashing bricks and dodging aliens
+    to cracking secret words and flipping cards!<br><br>
+    But here's what makes it <b>SUPER different</b>: every game has
+    <span class="highlight">🤖 AI Magic</span> — type anything you can imagine and the game
+    <b>changes how it looks</b>, just like that. Describe a flaming meteor, a rubber duck,
+    a pile of spaghetti — watch it appear in the game!<br><br>
+    And then there are <span class="highlight">⚡ Game Modifiers</span>: secret keywords
+    that twist the rules! Make snakes drunk. Give blocks guns. Make mines disappear. Make cards go haywire.
+    <b>No two games ever feel the same!</b>
+  </p>
 
-  <a class="game-card" href="brick-basher.html" style="--accent:#60cfff">
-    <div class="card-top"><div class="card-icon">🎯</div><div class="card-title">Brick Basher</div></div>
-    <div class="card-desc">Smash every brick. Catch every power-up. AI-skin the ball, then trigger modifiers: explosive chain reactions, laser cannon, gravity pull, fireball mode.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">AI Ball</span><span class="tag">Power-Ups</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
-
-  <a class="game-card" href="alien-swarm.html" style="--accent:#cc44ff">
-    <div class="card-top"><div class="card-icon">👾</div><div class="card-title">Alien Swarm</div></div>
-    <div class="card-desc">Defend Earth. Don't miss. AI-skin your ship, then activate modifiers: horde invasions, chaos movement, boss fights, nuke bombs, and zigzag patterns.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Shooter</span><span class="tag">AI Ship</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
-
-  <a class="game-card" href="merge-mania.html" style="--accent:#ffd060">
-    <div class="card-top"><div class="card-icon">🔢</div><div class="card-title">Merge Mania</div></div>
-    <div class="card-desc">Slide tiles and combine them to reach 2048. AI-skin the board background, then twist it: bomb tiles, wall blockers, chaos values, undo moves, or change grid size.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Puzzle</span><span class="tag">AI Background</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
-
-  <a class="game-card" href="danger-grid.html" style="--accent:#ff4466">
-    <div class="card-top"><div class="card-icon">💣</div><div class="card-title">Danger Grid</div></div>
-    <div class="card-desc">Find the mines. Try not to die. AI-theme the board atmosphere, then add modifiers: x-ray vision, extra lives, countdown clock, or lucky fake mines.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Puzzle</span><span class="tag">AI Background</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
-
-  <a class="game-card" href="letter-lock.html" style="--accent:#5dd9c1">
-    <div class="card-top"><div class="card-icon">🔤</div><div class="card-title">Letter Lock</div></div>
-    <div class="card-desc">Crack the 5-letter code in 6 tries. AI-set the background vibe, then challenge yourself: hard mode, speed timer, chaos mutations, or no color hints.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Word Game</span><span class="tag">AI Background</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
-
-  <a class="game-card" href="card-fever.html" style="--accent:#44ee88">
-    <div class="card-top"><div class="card-icon">♠</div><div class="card-title">Card Fever</div></div>
-    <div class="card-desc">Hit 21. Beat the dealer. Get paid. AI-generate any card back design you can dream up, then activate modifiers: win streaks, lucky 7 bonuses, hot dealer, auto-double.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Cards</span><span class="tag">AI Card Backs</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
-
-  <a class="game-card" href="brain-flip.html" style="--accent:#ff88cc">
-    <div class="card-top"><div class="card-icon">🃏</div><div class="card-title">Brain Flip</div></div>
-    <div class="card-desc">Find the emoji pairs before your memory fails. AI-skin the card backs, then add chaos: fog timer, card shuffling after misses, countdown pressure, or blind mode.</div>
-    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Memory</span><span class="tag">AI Card Backs</span><span class="tag">Modifiers</span></div>
-    <button class="play-arrow">▶ PLAY</button>
-  </a>
-
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🎮</div>
+      <div class="feature-label">10 Wild Games</div>
+      <div class="feature-desc">Puzzles, shooters, card games, word games &amp; more</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <div class="feature-label">AI Art Magic</div>
+      <div class="feature-desc">Type anything — the game draws it for real</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-label">Game Modifiers</div>
+      <div class="feature-desc">Secret keywords that break all the rules</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📱</div>
+      <div class="feature-label">Play Anywhere</div>
+      <div class="feature-desc">Works on phones, tablets, and computers</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🆓</div>
+      <div class="feature-label">100% Free</div>
+      <div class="feature-desc">No logins, no downloads, no tricks</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🌈</div>
+      <div class="feature-label">Always Updating</div>
+      <div class="feature-desc">New games and features on the way!</div>
+    </div>
+  </div>
 </div>
+</section>
 
-<footer>Made with ✨ &amp; Claude</footer>
+<!-- ═══ GAMES ═══ -->
+<section id="games-section">
+  <h2 class="section-title reveal">🕹️ Pick a Game and <span>GO WILD!</span></h2>
+  <div class="game-grid">
+
+    <a class="game-card reveal" href="tetris.html" style="--c1:#ffb060;--c2:#ff6020" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">🧱</div>
+        <div class="card-info">
+          <div class="card-title">Block Drop Party</div>
+          <div class="card-genre">Arcade · Stacker</div>
+        </div>
+      </div>
+      <div class="card-desc">Stack falling blocks and clear lines before they pile up! Use AI to turn the blocks into ANYTHING — pizza, fire, cats, aliens. Then type modifiers like <b>guns</b> or <b>explode</b> for total chaos!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Blocks</span><span class="feat">⚡ 12 Modifiers</span><span class="feat">📱 Touch Ready</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="play8.html" style="--c1:#80ccff;--c2:#3b82f6" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">🃏</div>
+        <div class="card-info">
+          <div class="card-title">Play 8</div>
+          <div class="card-genre">Card Game · Multiplayer</div>
+        </div>
+      </div>
+      <div class="card-desc">Up to 8 players battle it out in this golf-style card game! Get the lowest score by flipping, swapping, and outsmarting everyone. Design your own AI card backs — make them look like literally anything!</div>
+      <div class="card-features">
+        <span class="feat">👥 Up to 8 Players</span><span class="feat">🤖 AI Card Backs</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="noodle-chaos.html" style="--c1:#6eff8a;--c2:#16a34a" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">🐍</div>
+        <div class="card-info">
+          <div class="card-title">Noodle Chaos</div>
+          <div class="card-genre">Arcade · Snake</div>
+        </div>
+      </div>
+      <div class="card-desc">You're a hungry noodle — eat food, grow huge, don't crash! Generate AI food items (tacos? crystals? eyeballs?) and go full chaos with modifiers: <b>drunk</b> wobble, <b>turbo</b> speed, <b>magnet</b> food, and more!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Food</span><span class="feat">⚡ 8 Modifiers</span><span class="feat">👆 Swipe Controls</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="brick-basher.html" style="--c1:#60cfff;--c2:#0284c7" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">🎯</div>
+        <div class="card-info">
+          <div class="card-title">Brick Basher</div>
+          <div class="card-genre">Arcade · Breakout</div>
+        </div>
+      </div>
+      <div class="card-desc">Smash all the bricks with your bouncing ball! Catch power-ups for a bigger paddle and multi-ball madness. Make your ball look like a fireball, planet, or disco ball — then turn on <b>explosive</b> mode and BOOM!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Ball</span><span class="feat">⚡ 8 Modifiers</span><span class="feat">💥 Chain Explosions</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="alien-swarm.html" style="--c1:#cc44ff;--c2:#7c3aed" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">👾</div>
+        <div class="card-info">
+          <div class="card-title">Alien Swarm</div>
+          <div class="card-genre">Shooter · Arcade</div>
+        </div>
+      </div>
+      <div class="card-desc">Blast waves of invading aliens before they reach Earth! Customize your ship with any AI image, then crank it up: summon a giant <b>boss</b> alien, launch a <b>nuke</b>, trigger a <b>horde</b>, or watch them move in <b>chaos</b> mode!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Ship</span><span class="feat">⚡ 8 Modifiers</span><span class="feat">💣 Nuke Bomb</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="merge-mania.html" style="--c1:#ffd060;--c2:#d97706" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">🔢</div>
+        <div class="card-info">
+          <div class="card-title">Merge Mania</div>
+          <div class="card-genre">Puzzle · Strategy</div>
+        </div>
+      </div>
+      <div class="card-desc">Slide and smash tiles together to hit 2048! Simple to learn, impossible to put down. Set an AI background that changes the whole vibe, then activate <b>bomb</b> tiles, block <b>walls</b>, or play on a tiny 3×3 grid!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Background</span><span class="feat">⚡ 6 Modifiers</span><span class="feat">👆 Swipe Controls</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="danger-grid.html" style="--c1:#ff4466;--c2:#be123c" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">💣</div>
+        <div class="card-info">
+          <div class="card-title">Danger Grid</div>
+          <div class="card-genre">Puzzle · Logic</div>
+        </div>
+      </div>
+      <div class="card-desc">Hidden mines are buried in the grid — find them ALL without blowing up! Set a spooky AI backdrop, then modify the rules: use <b>xray</b> vision, get <b>extra lives</b>, race against a <b>clock</b>, or get a <b>lucky</b> fake mine!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Background</span><span class="feat">⚡ 4 Modifiers</span><span class="feat">🔍 3 Difficulties</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="letter-lock.html" style="--c1:#5dd9c1;--c2:#0891b2" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">🔤</div>
+        <div class="card-info">
+          <div class="card-title">Letter Lock</div>
+          <div class="card-genre">Word Game · Brain Teaser</div>
+        </div>
+      </div>
+      <div class="card-desc">Crack the secret 5-letter word in just 6 tries! Color clues guide you — green means perfect, yellow means close. Set an AI background for the right mood, then try <b>speed</b> mode or <b>chaos</b> mode where letters secretly change!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Background</span><span class="feat">⚡ 4 Modifiers</span><span class="feat">🧠 Brain Power</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="card-fever.html" style="--c1:#44ee88;--c2:#16a34a" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">♠️</div>
+        <div class="card-info">
+          <div class="card-title">Card Fever</div>
+          <div class="card-genre">Card Game · Betting</div>
+        </div>
+      </div>
+      <div class="card-desc">Hit 21 and beat the dealer in this sizzling blackjack game! Start with 1,000 chips and bet your way to riches. Design wild AI card backs, then activate <b>lucky 7</b> bonuses or build a win <b>streak</b> multiplier!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Card Backs</span><span class="feat">⚡ 4 Modifiers</span><span class="feat">💰 Chip Betting</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+    <a class="game-card reveal" href="brain-flip.html" style="--c1:#ff88cc;--c2:#be185d" onclick="burst(event)">
+      <div class="card-top">
+        <div class="card-icon">🃏</div>
+        <div class="card-info">
+          <div class="card-title">Brain Flip</div>
+          <div class="card-genre">Memory · Matching</div>
+        </div>
+      </div>
+      <div class="card-desc">Flip cards to find matching emoji pairs — but your brain has to remember where everything is! AI-design the card backs, then twist it: <b>fog</b> makes them hide fast, <b>shuffle</b> moves everything, <b>timer</b> adds pressure!</div>
+      <div class="card-features">
+        <span class="feat">🤖 AI Card Backs</span><span class="feat">⚡ 4 Modifiers</span><span class="feat">🧠 Memory Challenge</span>
+      </div>
+      <div class="play-btn-wrap"><button class="play-btn">▶ PLAY NOW</button></div>
+    </a>
+
+  </div>
+</section>
+
+<footer id="footer">
+  <div style="font-size:1.8rem;margin-bottom:8px;">⚡🎮✨🚀🌟</div>
+  <div>Built with <b>imagination</b> &amp; Claude AI &nbsp;·&nbsp; More games coming soon!</div>
+</footer>
+
+</div><!-- end #content -->
+
+<script>
+// ── Starfield ──
+const sf = document.getElementById('starfield');
+for (let i = 0; i < 150; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const size = Math.random() * 2.5 + 0.5;
+  s.style.cssText = `
+    width:${size}px; height:${size}px;
+    left:${Math.random()*100}%;
+    top:${Math.random()*100}%;
+    animation-duration:${Math.random()*3+2}s;
+    animation-delay:${Math.random()*4}s;
+  `;
+  sf.appendChild(s);
+}
+
+// ── Floating emojis ──
+const FLOATY = ['🎮','⚡','🌟','🎯','💥','🚀','🔥','⭐','🎊','🌈','💎','🎲','🏆','✨','🎪','🦄'];
+const fl = document.getElementById('floaters');
+for (let i = 0; i < 18; i++) {
+  const el = document.createElement('div');
+  el.className = 'floater';
+  el.textContent = FLOATY[Math.floor(Math.random() * FLOATY.length)];
+  el.style.cssText = `
+    left:${Math.random()*100}%;
+    animation-duration:${Math.random()*12+10}s;
+    animation-delay:${Math.random()*12}s;
+    font-size:${Math.random()*1.5+1.2}rem;
+  `;
+  fl.appendChild(el);
+}
+
+// ── Logo click wobble ──
+document.getElementById('logo').addEventListener('click', () => {
+  const logo = document.getElementById('logo');
+  logo.style.transition = 'transform 0.1s';
+  logo.style.transform = 'scale(1.05) rotate(-2deg)';
+  setTimeout(() => { logo.style.transform = 'scale(1.0) rotate(0deg)'; }, 150);
+  burstFromEl(document.getElementById('logo-wrap'));
+});
+
+// ── Confetti burst ──
+const COLORS = ['#facc15','#fb923c','#ff4da6','#a855f7','#3b82f6','#22d3ee','#4ade80','#ff6b6b','#fff'];
+function burst(e) {
+  const x = e.clientX, y = e.clientY;
+  const container = document.createElement('div');
+  container.className = 'burst';
+  container.style.cssText = `left:${x}px; top:${y}px;`;
+  document.body.appendChild(container);
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    const angle = (i / 18) * 360;
+    const dist = Math.random() * 80 + 40;
+    const rad = angle * Math.PI / 180;
+    p.style.cssText = `
+      background:${COLORS[Math.floor(Math.random()*COLORS.length)]};
+      --tx:${Math.cos(rad)*dist}px; --ty:${Math.sin(rad)*dist}px;
+      left:${Math.random()*6-3}px; top:${Math.random()*6-3}px;
+      animation-duration:${Math.random()*0.3+0.7}s;
+      border-radius:${Math.random()>0.5?'50%':'2px'};
+    `;
+    container.appendChild(p);
+  }
+  setTimeout(() => container.remove(), 1200);
+}
+
+function burstFromEl(el) {
+  const rect = el.getBoundingClientRect();
+  const fakeEvent = { clientX: rect.left + rect.width/2, clientY: rect.top + rect.height/2 };
+  burst(fakeEvent);
+}
+
+// ── Scroll reveal ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 60);
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── Card icon wobble delays ──
+document.querySelectorAll('.card-icon').forEach((icon, i) => {
+  icon.style.animationDelay = (i * 0.3) + 's';
+});
+
+// ── Badge click confetti ──
+document.querySelectorAll('.badge').forEach(badge => {
+  badge.addEventListener('click', e => burst(e));
+});
+</script>
+
 </body>
 </html>
