@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alien Swarm</title>
+<style>
+:root{--accent:#cc44ff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0d0d1a;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:'Segoe UI',Arial,sans-serif;color:#fff;user-select:none;padding:12px;}
+h1{font-size:1.8rem;font-weight:900;color:var(--accent);letter-spacing:2px;margin-bottom:2px;}
+#subtitle{color:#664488;font-size:0.82rem;margin-bottom:10px;}
+#hud{display:flex;gap:24px;margin-bottom:8px;}
+.hud-box{text-align:center;}
+.hud-label{font-size:0.65rem;color:#664488;letter-spacing:1px;text-transform:uppercase;}
+.hud-val{font-size:1.2rem;font-weight:800;color:var(--accent);}
+#canvas{display:block;border:2px solid #3a1a5a;border-radius:6px;box-shadow:0 0 24px rgba(160,60,255,0.2);}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,10,26,0.94);border-radius:6px;padding:14px;overflow-y:auto;gap:0;}
+.overlay h2{font-size:1.5rem;font-weight:900;color:var(--accent);letter-spacing:2px;margin-bottom:2px;}
+.overlay .tagline{color:#664488;font-size:0.8rem;margin-bottom:10px;}
+.config-section{width:100%;background:rgba(160,60,255,0.05);border:1px solid rgba(160,60,255,0.15);border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+.config-label{font-size:0.65rem;font-weight:800;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;}
+.config-sub{font-size:0.75rem;color:#664488;margin-bottom:6px;}
+.input-row{display:flex;gap:6px;}
+.config-input{flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(160,60,255,0.25);border-radius:8px;color:#fff;padding:7px 10px;font-size:0.82rem;outline:none;}
+.config-input:focus{border-color:var(--accent);}
+.gen-btn{background:rgba(160,60,255,0.12);border:1px solid rgba(160,60,255,0.35);color:var(--accent);border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+.gen-btn:hover{background:rgba(160,60,255,0.25);}
+.status-line{font-size:0.72rem;color:#664488;min-height:16px;margin-top:4px;display:flex;align-items:center;gap:8px;}
+.preview-img{width:44px;height:44px;border-radius:6px;border:1px solid var(--accent);object-fit:cover;display:none;}
+.mod-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:6px;}
+.mod-item{font-size:0.7rem;color:#aaa;}
+.mod-item b{color:var(--accent);}
+.play-btn{background:linear-gradient(135deg,#7a22cc,var(--accent));color:#fff;font-weight:800;font-size:1rem;border:none;border-radius:24px;padding:10px 32px;cursor:pointer;letter-spacing:1px;margin-top:6px;}
+.play-btn:hover{opacity:0.88;}
+#mod-badge{font-size:0.72rem;color:var(--accent);background:rgba(160,60,255,0.08);border-radius:8px;padding:3px 8px;margin-top:4px;min-height:18px;}
+#nuke-bar{font-size:0.78rem;color:var(--accent);min-height:18px;margin-top:2px;}
+#touch-ctrl{display:none;gap:10px;margin-top:8px;}
+.t-btn{width:70px;height:52px;background:rgba(160,60,255,0.1);border:2px solid rgba(160,60,255,0.25);border-radius:10px;color:var(--accent);font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.t-btn:active{background:rgba(160,60,255,0.3);}
+.fire-btn{font-size:0.8rem;font-weight:800;flex:0 0 80px;}
+#back-btn{margin-top:14px;color:#442266;font-size:0.8rem;text-decoration:none;}
+#back-btn:hover{color:var(--accent);}
+@media(max-width:520px){#touch-ctrl{display:flex;}}
+</style>
+</head>
+<body>
+<h1>👾 ALIEN SWARM</h1>
+<p id="subtitle">Defend Earth. Don't miss.</p>
+<div id="hud">
+  <div class="hud-box"><div class="hud-label">Score</div><div class="hud-val" id="score">0</div></div>
+  <div class="hud-box"><div class="hud-label">Lives</div><div class="hud-val" id="lives">3</div></div>
+  <div class="hud-box"><div class="hud-label">Wave</div><div class="hud-val" id="wave">1</div></div>
+</div>
+<div style="position:relative;display:inline-block;">
+  <canvas id="canvas" width="400" height="500"></canvas>
+  <div class="overlay" id="start-screen">
+    <h2>👾 ALIEN SWARM</h2>
+    <p class="tagline">Defend Earth. Don't miss.</p>
+    <div class="config-section">
+      <div class="config-label">🎨 Visual Theme</div>
+      <div class="config-sub">Describe what your ship looks like (e.g. "dragon", "hot dog", "robot skull")</div>
+      <div class="input-row">
+        <input class="config-input" id="theme-input" type="text" placeholder="e.g. golden eagle, cheese wedge, rubber duck...">
+        <button class="gen-btn" id="theme-btn">Generate</button>
+      </div>
+      <div class="status-line"><span id="theme-status"></span><img class="preview-img" id="theme-preview"></div>
+    </div>
+    <div class="config-section">
+      <div class="config-label">⚡ Game Modifiers</div>
+      <div class="config-sub">Type keywords to change how the game plays</div>
+      <input class="config-input" id="mod-input" type="text" placeholder="e.g. horde chaos rapid nuke shield...">
+      <div class="mod-grid">
+        <div class="mod-item"><b>horde</b> — double the aliens</div>
+        <div class="mod-item"><b>chaos</b> — aliens move randomly</div>
+        <div class="mod-item"><b>boss</b> — one giant alien boss</div>
+        <div class="mod-item"><b>rapid</b> — machine-gun fire</div>
+        <div class="mod-item"><b>nuke</b> — press N for screen bomb</div>
+        <div class="mod-item"><b>zigzag</b> — aliens move in waves</div>
+        <div class="mod-item"><b>shield</b> — absorb one hit</div>
+        <div class="mod-item"><b>slow</b> — aliens move at half speed</div>
+      </div>
+    </div>
+    <button class="play-btn" id="play-btn">▶ PLAY</button>
+  </div>
+  <div class="overlay" id="gameover-screen" style="display:none;">
+    <h2 id="go-title">GAME OVER</h2>
+    <p class="tagline" id="go-sub"></p>
+    <button class="play-btn" id="restart-btn">▶ PLAY AGAIN</button>
+  </div>
+</div>
+<div id="nuke-bar"></div>
+<div id="mod-badge"></div>
+<div id="touch-ctrl">
+  <div class="t-btn" id="t-left">◀</div>
+  <div class="t-btn fire-btn" id="t-fire">FIRE</div>
+  <div class="t-btn" id="t-right">▶</div>
+</div>
+<a href="index.html" id="back-btn">← Game Hub</a>
+
+<script>
+function strHash(s){let h=0;for(const c of s)h=(Math.imul(31,h)+c.charCodeAt(0))|0;return Math.abs(h);}
+function buildThemeUrl(desc){const seed=strHash(desc.toLowerCase().trim())%1000000;return`https://image.pollinations.ai/prompt/${encodeURIComponent(desc.trim())}?width=256&height=256&seed=${seed}&model=turbo`;}
+let _probe=null,shipImg=null;
+async function generateTheme(desc){
+  const url=buildThemeUrl(desc);const st=document.getElementById('theme-status');if(st)st.textContent='Generating...';
+  const tryLoad=()=>new Promise((res,rej)=>{if(_probe){try{_probe.src='';}catch(e){}} _probe=new Image();const t=setTimeout(()=>{_probe=null;rej();},50000);_probe.onload=()=>{clearTimeout(t);_probe=null;res();};_probe.onerror=()=>{clearTimeout(t);_probe=null;rej();};_probe.src=url;});
+  const apply=()=>{shipImg=new Image();shipImg.src=url;if(st)st.textContent='✓ Theme applied!';const pv=document.getElementById('theme-preview');if(pv){pv.src=url;pv.style.display='block';}};
+  try{await tryLoad();apply();}catch{let c=17;if(st)st.textContent=`Retrying in ${c}s...`;const iv=setInterval(()=>{c--;if(st)st.textContent=`Retrying in ${c}s...`;if(c<=0){clearInterval(iv);tryLoad().then(apply).catch(()=>{if(st)st.textContent='Failed.';});}},1000);}
+}
+document.getElementById('theme-btn').addEventListener('click',()=>{const v=document.getElementById('theme-input').value.trim();if(v)generateTheme(v);});
+
+function parseMods(t){const s=t.toLowerCase();return{horde:/\bhorde\b/.test(s),chaos:/\bchaos\b/.test(s),boss:/\bboss\b/.test(s),rapid:/\brapid\b/.test(s),nuke:/\bnuke\b/.test(s),zigzag:/\bzigzag\b/.test(s),shield:/\bshield\b/.test(s),slow:/\bslow\b/.test(s)};}
+
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height;
+let player,bullets,alienBullets,aliens,barriers,score,lives,wave,keys={},running=false,mods={};
+let alienDir=1,shootCooldown=0,alienShootTimer=0,shieldActive=false,nukeCooldown=0;
+let stars=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*1.8+0.3,sp:Math.random()*0.3+0.1}));
+const ALIEN_COLORS=['#ff6688','#ffaa44','#44ddff'];
+const ALIEN_PTS=[30,20,10];
+
+function makeAliens(w,horde,boss){
+  if(boss) return [{x:W/2-30,y:60,type:0,alive:true,hp:15,maxHp:15,isBoss:true,w:60,h:50}];
+  const cols=horde?12:9,rows=Math.min(3+Math.floor(w/3),6);
+  const res=[];
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const type=r<2?2:r<4?1:0;
+    res.push({x:20+c*(horde?32:38),y:40+r*36,type,alive:true,hp:1,isBoss:false});
+  }
+  return res;
+}
+
+function makeBarriers(){return[80,170,260,330].map(bx=>({x:bx,y:H-100,blocks:Array.from({length:12},(_,i)=>({bx:(i%4)*8,by:Math.floor(i/4)*8,alive:true}))}));}
+
+function startGame(){
+  mods=parseMods(document.getElementById('mod-input').value||'');
+  const ak=Object.keys(mods).filter(k=>mods[k]);
+  document.getElementById('mod-badge').textContent=ak.length?'Active: '+ak.join(', '):'';
+  score=0;lives=3;wave=1;shieldActive=mods.shield;nukeCooldown=0;
+  player={x:W/2,y:H-28,w:36,h:18};
+  bullets=[];alienBullets=[];aliens=makeAliens(wave,mods.horde,mods.boss);barriers=makeBarriers();
+  alienDir=1;shootCooldown=0;alienShootTimer=0;running=true;
+  document.getElementById('start-screen').style.display='none';
+  document.getElementById('gameover-screen').style.display='none';
+  updateHUD();requestAnimationFrame(gameLoop);
+}
+
+function updateHUD(){document.getElementById('score').textContent=score;document.getElementById('lives').textContent=lives+(shieldActive?' 🛡️':'');document.getElementById('wave').textContent=wave;}
+
+let lastT=0;
+function gameLoop(t){if(!running)return;const dt=Math.min(t-lastT,50);lastT=t;update(dt);draw();requestAnimationFrame(gameLoop);}
+
+function update(){
+  const spd=4;
+  if(keys['ArrowLeft']||keys['a'])player.x=Math.max(0,player.x-spd);
+  if(keys['ArrowRight']||keys['d'])player.x=Math.min(W-player.w,player.x+spd);
+  const fireRate=mods.rapid?6:18;
+  if((keys[' ']||keys['ArrowUp'])&&shootCooldown<=0){bullets.push({x:player.x+player.w/2,y:player.y,vy:-9});shootCooldown=fireRate;}
+  if(shootCooldown>0)shootCooldown--;
+  // Nuke
+  if(mods.nuke&&keys['n']&&nukeCooldown<=0){
+    aliens.forEach(a=>a.alive=false);nukeCooldown=300;
+    document.getElementById('nuke-bar').textContent='💥 NUKE! Recharging...';
+    setTimeout(()=>{document.getElementById('nuke-bar').textContent='';},2000);
+  }
+  if(nukeCooldown>0)nukeCooldown--;
+
+  bullets=bullets.filter(b=>{
+    b.y+=b.vy;
+    for(const a of aliens){if(!a.alive)continue;
+      const aw=a.isBoss?60:24,ah=a.isBoss?50:20;
+      if(b.x>a.x&&b.x<a.x+aw&&b.y>a.y&&b.y<a.y+ah){
+        a.hp--;if(a.hp<=0){a.alive=false;score+=a.isBoss?200:ALIEN_PTS[a.type];}updateHUD();return false;
+      }
+    }
+    for(const bar of barriers)for(const blk of bar.blocks){if(!blk.alive)continue;const bx=bar.x+blk.bx,by=bar.y+blk.by;if(b.x>bx&&b.x<bx+8&&b.y>by&&b.y<by+8){blk.alive=false;return false;}}
+    return b.y>0;
+  });
+
+  const alive=aliens.filter(a=>a.alive);
+  if(!alive.length){wave++;aliens=makeAliens(wave,mods.horde,mods.boss);barriers=makeBarriers();updateHUD();return;}
+
+  const speedMult=mods.slow?0.4:1;
+  const alienSpd=(0.6+wave*0.15+(1-alive.length/aliens.length)*0.8)*speedMult;
+  let drop=false;
+  alive.forEach(a=>{
+    if(mods.chaos){a.x+=Math.random()<0.02?(Math.random()<0.5?-1:1)*3:0;}
+    else if(mods.zigzag){a.x+=alienDir*alienSpd;a.y+=Math.sin(Date.now()/400+a.x/30)*0.4;}
+    else a.x+=alienDir*alienSpd;
+  });
+  const minX=Math.min(...alive.map(a=>a.x));
+  const maxX=Math.max(...alive.map(a=>a.x+(a.isBoss?60:24)));
+  if(maxX>W-10||minX<10){alienDir=-alienDir;drop=true;}
+  if(drop&&!mods.zigzag)alive.forEach(a=>{a.y+=16;});
+  if(alive.some(a=>a.y+(a.isBoss?50:20)>player.y)){showOverlay('INVADED!',`Score: ${score}`);return;}
+
+  alienShootTimer++;
+  const sr=Math.max(30-wave*3,12);
+  if(alienShootTimer>=sr&&alive.length){
+    alienShootTimer=0;
+    const sh=alive[Math.floor(Math.random()*alive.length)];
+    alienBullets.push({x:sh.x+(sh.isBoss?30:12),y:sh.y+(sh.isBoss?50:20),vy:4+wave*0.4});
+  }
+  alienBullets=alienBullets.filter(b=>{
+    b.y+=b.vy;
+    if(b.x>player.x&&b.x<player.x+player.w&&b.y>player.y&&b.y<player.y+player.h){
+      if(shieldActive){shieldActive=false;updateHUD();return false;}
+      lives--;updateHUD();if(lives<=0){showOverlay('GAME OVER',`Score: ${score}`);return false;}return false;
+    }
+    for(const bar of barriers)for(const blk of bar.blocks){if(!blk.alive)continue;const bx=bar.x+blk.bx,by=bar.y+blk.by;if(b.x>bx&&b.x<bx+8&&b.y>by&&b.y<by+8){blk.alive=false;return false;}}
+    return b.y<H;
+  });
+  stars.forEach(s=>{s.y+=s.sp;if(s.y>H){s.y=0;s.x=Math.random()*W;}});
+}
+
+function showOverlay(title,sub){running=false;document.getElementById('go-title').textContent=title;document.getElementById('go-sub').textContent=sub;document.getElementById('gameover-screen').style.display='flex';}
+
+function draw(){
+  ctx.fillStyle='#08081a';ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{ctx.fillStyle=`rgba(255,255,255,${s.s*0.4})`;ctx.beginPath();ctx.arc(s.x,s.y,s.s/2,0,Math.PI*2);ctx.fill();});
+  barriers.forEach(bar=>bar.blocks.forEach(blk=>{if(!blk.alive)return;ctx.fillStyle='#44cc66';ctx.fillRect(bar.x+blk.bx,bar.y+blk.by,7,7);}));
+  // Aliens
+  aliens.forEach(a=>{
+    if(!a.alive)return;
+    if(a.isBoss){
+      // Boss alien
+      const hpRatio=a.hp/a.maxHp;
+      ctx.fillStyle=`hsl(${280+40*(1-hpRatio)},80%,55%)`;
+      ctx.beginPath();ctx.roundRect(a.x,a.y,60,50,10);ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(a.x+4,a.y+44,(60-8)*hpRatio,6);
+      ctx.fillStyle='#ff44aa';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('👾',a.x+30,a.y+25);
+    } else {
+      const offset=(Math.floor(Date.now()/500)%2)*3;
+      ctx.fillStyle=ALIEN_COLORS[a.type];
+      [[1,0],[2,0],[1,1],[2,1],[0,2],[1,2],[2,2],[3,2],[0,3],[3,3],[1,3],[2,3]].forEach(([px,py])=>ctx.fillRect(a.x+px*5+offset,a.y+py*5,4,4));
+    }
+  });
+  // Player
+  if(shipImg&&shipImg.complete){
+    ctx.save();ctx.beginPath();ctx.moveTo(player.x+player.w/2,player.y);ctx.lineTo(player.x,player.y+player.h);ctx.lineTo(player.x+player.w,player.y+player.h);ctx.closePath();ctx.clip();
+    ctx.drawImage(shipImg,player.x,player.y,player.w,player.h);ctx.restore();
+  } else {
+    ctx.fillStyle=shieldActive?'#aaffff':'#cc44ff';
+    ctx.beginPath();ctx.moveTo(player.x+player.w/2,player.y);ctx.lineTo(player.x,player.y+player.h);ctx.lineTo(player.x+player.w,player.y+player.h);ctx.closePath();ctx.fill();
+  }
+  if(shieldActive){ctx.strokeStyle='rgba(100,255,255,0.6)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(player.x+player.w/2,player.y+player.h/2,player.w/2+6,player.h/2+6,0,0,Math.PI*2);ctx.stroke();}
+  ctx.fillStyle='rgba(200,80,255,0.3)';ctx.beginPath();ctx.arc(player.x+player.w/2,player.y+player.h+4,6,0,Math.PI*2);ctx.fill();
+  bullets.forEach(b=>{ctx.fillStyle='#dd66ff';ctx.fillRect(b.x-2,b.y,4,12);});
+  alienBullets.forEach(b=>{ctx.fillStyle='#ff4444';ctx.fillRect(b.x-2,b.y,4,10);});
+  ctx.fillStyle='#3a1a5a';ctx.fillRect(0,H-10,W,2);
+}
+
+document.addEventListener('keydown',e=>{keys[e.key]=true;if([' ','ArrowLeft','ArrowRight','n'].includes(e.key))e.preventDefault();});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+document.getElementById('t-left').addEventListener('touchstart',e=>{e.preventDefault();keys['ArrowLeft']=true;},{passive:false});
+document.getElementById('t-left').addEventListener('touchend',()=>keys['ArrowLeft']=false);
+document.getElementById('t-right').addEventListener('touchstart',e=>{e.preventDefault();keys['ArrowRight']=true;},{passive:false});
+document.getElementById('t-right').addEventListener('touchend',()=>keys['ArrowRight']=false);
+document.getElementById('t-fire').addEventListener('touchstart',e=>{e.preventDefault();keys[' ']=true;setTimeout(()=>keys[' ']=false,80);},{passive:false});
+document.getElementById('play-btn').addEventListener('click',startGame);
+document.getElementById('restart-btn').addEventListener('click',()=>{document.getElementById('gameover-screen').style.display='none';document.getElementById('start-screen').style.display='flex';});
+ctx.fillStyle='#0a0a18';ctx.fillRect(0,0,W,H);
+document.getElementById('start-screen').style.position='absolute';document.getElementById('start-screen').style.inset='0';
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Danger Grid</title>
+<style>
+:root{--accent:#ff4466;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0d0d1a;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px 10px 40px;font-family:'Segoe UI',Arial,sans-serif;color:#fff;user-select:none;}
+h1{font-size:1.8rem;font-weight:900;color:var(--accent);letter-spacing:2px;margin-bottom:2px;margin-top:8px;}
+#subtitle{color:#663344;font-size:0.82rem;margin-bottom:12px;}
+#hud{display:flex;gap:16px;margin-bottom:8px;align-items:center;flex-wrap:wrap;justify-content:center;}
+.hud-box{text-align:center;}
+.hud-label{font-size:0.65rem;color:#663344;letter-spacing:1px;text-transform:uppercase;}
+.hud-val{font-size:1.2rem;font-weight:800;color:var(--accent);}
+#board{display:grid;gap:3px;margin-bottom:6px;border:2px solid #3a1a2a;border-radius:6px;padding:8px;background:rgba(18,13,26,0.7);background-size:cover;background-position:center;box-shadow:0 0 24px rgba(255,60,100,0.12);}
+.cell{width:32px;height:32px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:800;cursor:pointer;transition:background 0.1s;-webkit-tap-highlight-color:transparent;}
+.cell.hidden{background:#2a1a2a;border:1px solid #3a2a3a;}
+.cell.hidden:hover{background:#3a2a3a;}
+.cell.flagged{background:#2a1a2a;border:1px solid var(--accent);}
+.cell.revealed{background:rgba(24,14,34,0.8);border:1px solid rgba(42,26,34,0.6);}
+.cell.mine-hit{background:#660022;}
+.cell.mine-show{background:#1a0d22;}
+.n1{color:#60aaff}.n2{color:#44ee88}.n3{color:#ff6644}.n4{color:#aa66ff}.n5{color:#ff4444}.n6{color:#44ffdd}.n7{color:#ffee44}.n8{color:#fff}
+
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,26,0.92);z-index:20;padding:16px;}
+.modal-inner{background:#131325;border:2px solid rgba(255,68,102,0.2);border-radius:16px;padding:20px;max-width:380px;width:100%;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;}
+.modal-inner h2{font-size:1.5rem;font-weight:900;color:var(--accent);letter-spacing:2px;text-align:center;}
+.modal-inner .tagline{font-size:0.8rem;color:#663344;text-align:center;margin-bottom:4px;}
+.config-section{background:rgba(255,68,102,0.05);border:1px solid rgba(255,68,102,0.15);border-radius:10px;padding:10px 12px;}
+.config-label{font-size:0.65rem;font-weight:800;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;}
+.config-sub{font-size:0.75rem;color:#663344;margin-bottom:6px;}
+.input-row{display:flex;gap:6px;}
+.config-input{flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(255,68,102,0.25);border-radius:8px;color:#fff;padding:7px 10px;font-size:0.82rem;outline:none;}
+.config-input:focus{border-color:var(--accent);}
+.gen-btn{background:rgba(255,68,102,0.12);border:1px solid rgba(255,68,102,0.35);color:var(--accent);border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+.gen-btn:hover{background:rgba(255,68,102,0.25);}
+.status-line{font-size:0.72rem;color:#663344;min-height:16px;margin-top:4px;display:flex;align-items:center;gap:8px;}
+.preview-img{width:44px;height:44px;border-radius:6px;border:1px solid var(--accent);object-fit:cover;display:none;}
+.mod-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:6px;}
+.mod-item{font-size:0.7rem;color:#aaa;}
+.mod-item b{color:var(--accent);}
+.diff-row{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;}
+.diff-btn{background:rgba(255,68,102,0.08);border:1px solid rgba(255,68,102,0.22);color:var(--accent);border-radius:16px;padding:4px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;}
+.diff-btn.active,.diff-btn:hover{background:rgba(255,68,102,0.22);}
+.play-btn{background:linear-gradient(135deg,#990022,var(--accent));color:#fff;font-weight:800;font-size:1rem;border:none;border-radius:24px;padding:10px 32px;cursor:pointer;letter-spacing:1px;align-self:center;margin-top:4px;}
+.play-btn:hover{opacity:0.88;}
+#status-msg{font-size:0.95rem;font-weight:700;min-height:22px;color:var(--accent);letter-spacing:1px;margin-bottom:2px;}
+#mod-badge{font-size:0.72rem;color:var(--accent);background:rgba(255,68,102,0.08);border-radius:8px;padding:3px 8px;min-height:18px;margin-bottom:4px;}
+#clock-bar{font-size:0.9rem;font-weight:800;color:#ffcc44;min-height:22px;}
+.toolbar{display:flex;gap:8px;margin-bottom:6px;}
+.tool-btn{background:rgba(255,68,102,0.1);border:1px solid rgba(255,68,102,0.28);color:var(--accent);border-radius:16px;padding:5px 14px;font-size:0.8rem;font-weight:700;cursor:pointer;}
+.tool-btn:hover{background:rgba(255,68,102,0.22);}
+#flag-hint{font-size:0.72rem;color:#442233;margin-top:4px;}
+#back-btn{margin-top:16px;color:#442233;font-size:0.82rem;text-decoration:none;}
+#back-btn:hover{color:var(--accent);}
+</style>
+</head>
+<body>
+<h1>💣 DANGER GRID</h1>
+<p id="subtitle">Find the mines. Try not to die.</p>
+<div id="hud">
+  <div class="hud-box"><div class="hud-label">Mines</div><div class="hud-val" id="mines-left">0</div></div>
+  <div class="hud-box"><div class="hud-label">Time</div><div class="hud-val" id="timer">0</div></div>
+  <div class="hud-box"><div class="hud-label">Best</div><div class="hud-val" id="best-time">--</div></div>
+</div>
+<div id="clock-bar"></div>
+<div id="status-msg"></div>
+<div id="mod-badge"></div>
+<div class="toolbar">
+  <button class="tool-btn" id="new-btn">🔄 New Game</button>
+</div>
+<div id="board"></div>
+<p id="flag-hint">Right-click or long-press to flag a mine</p>
+<a href="index.html" id="back-btn">← Game Hub</a>
+
+<!-- Start Modal -->
+<div class="modal" id="start-modal">
+  <div class="modal-inner">
+    <h2>💣 DANGER GRID</h2>
+    <p class="tagline">Find the mines. Try not to die.</p>
+    <div class="config-section">
+      <div class="config-label">🎨 Visual Theme</div>
+      <div class="config-sub">Describe the board's background (e.g. "jungle ruins", "arctic wasteland", "alien planet")</div>
+      <div class="input-row">
+        <input class="config-input" id="theme-input" type="text" placeholder="e.g. war-torn city, volcanic island, deep sea...">
+        <button class="gen-btn" id="theme-btn">Generate</button>
+      </div>
+      <div class="status-line"><span id="theme-status"></span><img class="preview-img" id="theme-preview"></div>
+    </div>
+    <div class="config-section">
+      <div class="config-label">⚡ Game Modifiers</div>
+      <div class="config-sub">Type keywords to change how the game plays</div>
+      <input class="config-input" id="mod-input" type="text" placeholder="e.g. xray lives clock lucky...">
+      <div class="mod-grid">
+        <div class="mod-item"><b>xray</b> — briefly shows mines at start</div>
+        <div class="mod-item"><b>lives</b> — survive your first mine hit</div>
+        <div class="mod-item"><b>clock</b> — 3-minute countdown pressure</div>
+        <div class="mod-item"><b>lucky</b> — one random mine is fake</div>
+      </div>
+    </div>
+    <div class="config-section">
+      <div class="config-label">Difficulty</div>
+      <div class="diff-row">
+        <button class="diff-btn active" data-d="easy">Easy</button>
+        <button class="diff-btn" data-d="medium">Medium</button>
+        <button class="diff-btn" data-d="hard">Hard</button>
+      </div>
+    </div>
+    <button class="play-btn" id="play-btn">▶ PLAY</button>
+  </div>
+</div>
+
+<script>
+const CONFIGS={easy:{rows:9,cols:9,mines:10},medium:{rows:12,cols:12,mines:25},hard:{rows:14,cols:14,mines:40}};
+let cfg=CONFIGS.easy,diff='easy';
+let board,revealed,flagged,mineSet,fakeMine,gameOver,started,timerInt,elapsed,bests={easy:null,medium:null,hard:null};
+let mods={},extraLife=true,clockInt=null,clockSec=180;
+
+function strHash(s){let h=0;for(const c of s)h=(Math.imul(31,h)+c.charCodeAt(0))|0;return Math.abs(h);}
+function buildThemeUrl(desc){const seed=strHash(desc.toLowerCase().trim())%1000000;return`https://image.pollinations.ai/prompt/${encodeURIComponent(desc.trim())}?width=512&height=512&seed=${seed}&model=turbo`;}
+let _probe=null,bgUrl='';
+async function generateTheme(desc){
+  const url=buildThemeUrl(desc);bgUrl=url;
+  const st=document.getElementById('theme-status');if(st)st.textContent='Generating...';
+  const tryLoad=()=>new Promise((res,rej)=>{if(_probe){try{_probe.src='';}catch(e){}} _probe=new Image();const t=setTimeout(()=>{_probe=null;rej();},50000);_probe.onload=()=>{clearTimeout(t);_probe=null;res();};_probe.onerror=()=>{clearTimeout(t);_probe=null;rej();};_probe.src=url;});
+  const apply=()=>{document.getElementById('board').style.backgroundImage=`url('${url}')`;document.getElementById('board').style.backgroundSize='cover';if(st)st.textContent='✓ Theme applied!';const pv=document.getElementById('theme-preview');if(pv){pv.src=url;pv.style.display='block';}};
+  try{await tryLoad();apply();}catch{let c=17;if(st)st.textContent=`Retrying in ${c}s...`;const iv=setInterval(()=>{c--;if(st)st.textContent=`Retrying in ${c}s...`;if(c<=0){clearInterval(iv);tryLoad().then(apply).catch(()=>{if(st)st.textContent='Failed.';});}},1000);}
+}
+document.getElementById('theme-btn').addEventListener('click',()=>{const v=document.getElementById('theme-input').value.trim();if(v)generateTheme(v);});
+
+function parseMods(t){const s=t.toLowerCase();return{xray:/\bxray\b/.test(s),lives:/\blives\b/.test(s),clock:/\bclock\b/.test(s),lucky:/\blucky\b/.test(s)};}
+
+function init(){
+  mods=parseMods(document.getElementById('mod-input').value||'');
+  const ak=Object.keys(mods).filter(k=>mods[k]);
+  document.getElementById('mod-badge').textContent=ak.length?'Active: '+ak.join(', '):'';
+  const{rows,cols,mines}=cfg;
+  board=Array.from({length:rows},()=>new Array(cols).fill(0));
+  revealed=Array.from({length:rows},()=>new Array(cols).fill(false));
+  flagged=Array.from({length:rows},()=>new Array(cols).fill(false));
+  mineSet=new Set();fakeMine=null;gameOver=false;started=false;elapsed=0;extraLife=mods.lives;
+  clearInterval(timerInt);clearInterval(clockInt);
+  document.getElementById('timer').textContent='0';
+  document.getElementById('status-msg').textContent='';
+  document.getElementById('mines-left').textContent=mines;
+  document.getElementById('clock-bar').textContent='';
+  if(bgUrl){document.getElementById('board').style.backgroundImage=`url('${bgUrl}')`;document.getElementById('board').style.backgroundSize='cover';}
+  renderBoard();
+  document.getElementById('start-modal').style.display='none';
+}
+
+function plantMines(sr,sc){
+  const{rows,cols,mines}=cfg;
+  const safe=new Set([`${sr},${sc}`]);
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)safe.add(`${sr+dr},${sc+dc}`);
+  while(mineSet.size<mines){const r=Math.floor(Math.random()*rows),c=Math.floor(Math.random()*cols);if(!safe.has(`${r},${c}`))mineSet.add(`${r},${c}`);}
+  // Lucky: pick one mine to be fake
+  if(mods.lucky&&mineSet.size>0){const arr=[...mineSet];fakeMine=arr[Math.floor(Math.random()*arr.length)];}
+  for(const key of mineSet){if(key===fakeMine)continue;const[r,c]=key.split(',').map(Number);board[r][c]=-1;}
+  const{rows:rows2,cols:cols2}=cfg;
+  for(let r=0;r<rows2;r++)for(let c=0;c<cols2;c++){
+    if(board[r][c]===-1)continue;
+    let count=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<rows2&&nc>=0&&nc<cols2&&board[nr][nc]===-1)count++;}
+    board[r][c]=count;
+  }
+  // X-ray: briefly reveal mines
+  if(mods.xray){
+    mineSet.forEach(key=>{if(key===fakeMine)return;const[r,c]=key.split(',').map(Number);revealed[r][c]=true;});
+    renderBoard();
+    setTimeout(()=>{mineSet.forEach(key=>{if(key===fakeMine)return;const[r,c]=key.split(',').map(Number);if(!flagged[r][c])revealed[r][c]=false;});renderBoard();},1800);
+  }
+}
+
+function reveal(r,c){
+  const{rows,cols}=cfg;
+  if(r<0||r>=rows||c<0||c>=cols||revealed[r][c]||flagged[r][c])return;
+  revealed[r][c]=true;
+  if(board[r][c]===0){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)reveal(r+dr,c+dc);}
+}
+
+function click(r,c){
+  if(gameOver||revealed[r][c]||flagged[r][c])return;
+  if(!started){
+    started=true;plantMines(r,c);
+    timerInt=setInterval(()=>{elapsed++;document.getElementById('timer').textContent=elapsed;},1000);
+    if(mods.clock){
+      clockSec=180;document.getElementById('clock-bar').textContent=`⏱ ${clockSec}s left`;
+      clockInt=setInterval(()=>{clockSec--;document.getElementById('clock-bar').textContent=`⏱ ${clockSec}s left`;
+        if(clockSec<=0){clearInterval(clockInt);clearInterval(timerInt);gameOver=true;document.getElementById('status-msg').textContent='⏰ TIME\'S UP!';revealAll(-1,-1);}
+      },1000);
+    }
+  }
+  if(board[r][c]===-1){
+    if(extraLife){extraLife=false;document.getElementById('status-msg').textContent='💥 Extra life used!';setTimeout(()=>document.getElementById('status-msg').textContent='',2000);return;}
+    gameOver=true;clearInterval(timerInt);clearInterval(clockInt);revealAll(r,c);document.getElementById('status-msg').textContent='💥 BOOM! Try again.';return;
+  }
+  reveal(r,c);renderBoard();checkWin();
+}
+
+function flag(r,c){
+  if(gameOver||revealed[r][c])return;
+  flagged[r][c]=!flagged[r][c];
+  const fl=flagged.flat().filter(Boolean).length;
+  document.getElementById('mines-left').textContent=cfg.mines-fl;
+  renderBoard();
+}
+
+function revealAll(hr,hc){
+  board.forEach((row,r)=>row.forEach((v,c)=>{if(v===-1)revealed[r][c]=true;}));
+  renderBoard(hr,hc);
+}
+
+function checkWin(){
+  const{rows,cols,mines}=cfg;
+  let unrev=0;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!revealed[r][c])unrev++;
+  if(unrev===mines||(mods.lucky&&unrev===mines+1)){
+    gameOver=true;clearInterval(timerInt);clearInterval(clockInt);
+    document.getElementById('status-msg').textContent=`🎉 You win! Time: ${elapsed}s`;
+    if(!bests[diff]||elapsed<bests[diff]){bests[diff]=elapsed;document.getElementById('best-time').textContent=elapsed+'s';}
+  }
+}
+
+function renderBoard(hr,hc){
+  const{rows,cols}=cfg;const bd=document.getElementById('board');
+  bd.style.gridTemplateColumns=`repeat(${cols},32px)`;
+  bd.innerHTML='';
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const cell=document.createElement('div');cell.className='cell';
+    const val=board[r][c];
+    if(revealed[r][c]){
+      if(val===-1){cell.className=`cell ${r===hr&&c===hc?'mine-hit':'mine-show'}`;cell.textContent='💣';}
+      else{cell.className=`cell revealed${val>0?' n'+val:''}`;if(val>0)cell.textContent=val;}
+    }else if(flagged[r][c]){cell.className='cell flagged';cell.textContent='🚩';}
+    else cell.className='cell hidden';
+    const rr=r,cc=c;
+    cell.addEventListener('click',()=>click(rr,cc));
+    cell.addEventListener('contextmenu',e=>{e.preventDefault();flag(rr,cc);});
+    let lp;cell.addEventListener('touchstart',()=>{lp=setTimeout(()=>flag(rr,cc),500);},{passive:true});
+    cell.addEventListener('touchend',()=>clearTimeout(lp));
+    cell.addEventListener('touchmove',()=>clearTimeout(lp));
+    bd.appendChild(cell);
+  }
+}
+
+document.querySelectorAll('.diff-btn').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');diff=btn.dataset.d;cfg=CONFIGS[diff];const b=bests[diff];document.getElementById('best-time').textContent=b?b+'s':'--';});});
+document.getElementById('new-btn').addEventListener('click',()=>document.getElementById('start-modal').style.display='flex');
+document.getElementById('play-btn').addEventListener('click',init);
+</script>
+</body>
+</html>

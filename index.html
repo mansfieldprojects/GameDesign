@@ -6,238 +6,135 @@
 <title>Game Hub</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-
   body {
-    background: #0d0d1a;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-family: 'Segoe UI', Arial, sans-serif;
-    color: #fff;
+    background: #0d0d1a; min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; font-family: 'Segoe UI', Arial, sans-serif; color: #fff;
     padding: 40px 20px 60px;
   }
-
   h1 {
-    font-size: 2.4rem;
-    font-weight: 900;
-    letter-spacing: 2px;
-    margin-bottom: 8px;
+    font-size: 2.4rem; font-weight: 900; letter-spacing: 2px; margin-bottom: 8px;
     background: linear-gradient(90deg, #ff8c50, #ffb060, #ffe090, #ffb060, #ff8c50);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: shimmer 3s linear infinite;
+    background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; animation: shimmer 3s linear infinite;
   }
-
-  @keyframes shimmer {
-    to { background-position: 200% center; }
-  }
-
-  .subtitle {
-    color: #9090bb;
-    font-size: 1rem;
-    margin-bottom: 48px;
-    letter-spacing: 1px;
-  }
-
+  @keyframes shimmer { to { background-position: 200% center; } }
+  .subtitle { color: #9090bb; font-size: 1rem; margin-bottom: 48px; letter-spacing: 1px; }
   .game-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
-    max-width: 960px;
-    width: 100%;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px; max-width: 960px; width: 100%;
   }
-
   .game-card {
-    background: linear-gradient(145deg, #161628, #1e1e38);
-    border: 2px solid #3a3a5c;
-    border-radius: 16px;
-    padding: 24px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-    text-decoration: none;
-    color: inherit;
-    cursor: pointer;
+    background: linear-gradient(145deg, #161628, #1e1e38); border: 2px solid #3a3a5c;
+    border-radius: 16px; padding: 22px 20px; display: flex; flex-direction: column;
+    gap: 9px; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    text-decoration: none; color: inherit; cursor: pointer;
   }
-
   .game-card:hover {
     border-color: var(--accent);
-    box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 30%, transparent);
+    box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 28%, transparent);
     transform: translateY(-3px);
   }
-
   .game-card:active { transform: translateY(-1px); }
-
-  .card-top { display: flex; align-items: center; gap: 14px; }
-  .card-icon { font-size: 2.4rem; line-height: 1; flex-shrink: 0; }
-  .card-title { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent); }
-  .card-desc { font-size: 0.88rem; color: #a0a0cc; line-height: 1.5; }
-
-  .card-tags {
-    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px;
-  }
+  .card-top { display: flex; align-items: center; gap: 12px; }
+  .card-icon { font-size: 2.2rem; line-height: 1; flex-shrink: 0; }
+  .card-title { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent); }
+  .card-desc { font-size: 0.85rem; color: #a0a0cc; line-height: 1.5; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
   .tag {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-    color: var(--accent);
-    border-radius: 20px; padding: 2px 10px;
-    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.5px;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    color: var(--accent); border-radius: 20px; padding: 2px 9px;
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.5px;
   }
-
   .play-arrow {
     margin-top: 4px; align-self: flex-end;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, #000), var(--accent));
-    color: #0d0d1a; font-weight: 800; font-size: 0.85rem;
-    letter-spacing: 1px; padding: 8px 18px; border-radius: 20px;
-    border: none; cursor: pointer;
-    transition: opacity 0.15s;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 65%, #000), var(--accent));
+    color: #0d0d1a; font-weight: 800; font-size: 0.82rem; letter-spacing: 1px;
+    padding: 7px 16px; border-radius: 18px; border: none; cursor: pointer; transition: opacity 0.15s;
   }
   .game-card:hover .play-arrow { opacity: 0.88; }
-
-  footer {
-    margin-top: 56px; color: #555577; font-size: 0.82rem; letter-spacing: 0.5px;
-  }
-
-  @media (max-width: 520px) {
-    h1 { font-size: 1.7rem; }
-    .game-grid { grid-template-columns: 1fr; }
-  }
+  footer { margin-top: 56px; color: #555577; font-size: 0.82rem; letter-spacing: 0.5px; }
+  @media (max-width: 520px) { h1 { font-size: 1.7rem; } .game-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-
 <h1>🎮 GAME HUB</h1>
-<p class="subtitle">10 games · Pick and play</p>
+<p class="subtitle">10 games · AI visuals · Custom modifiers · Pick and play</p>
 
 <div class="game-grid">
 
   <a class="game-card" href="tetris.html" style="--accent:#ffb060">
-    <div class="card-top">
-      <div class="card-icon">🧱</div>
-      <div class="card-title">Block Drop Party</div>
-    </div>
-    <div class="card-desc">Stack the blocks, clear the lines! AI-generated block art and wild gameplay modifiers — guns, explosions, drunk physics, and more.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">AI Blocks</span><span class="tag">Modifiers</span>
-    </div>
+    <div class="card-top"><div class="card-icon">🧱</div><div class="card-title">Block Drop Party</div></div>
+    <div class="card-desc">Stack the blocks, clear the lines! Type any description to AI-skin the blocks, then twist the physics with modifiers like guns, explosions, and drunk mode.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">AI Blocks</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
   <a class="game-card" href="play8.html" style="--accent:#80ccff">
-    <div class="card-top">
-      <div class="card-icon">🃏</div>
-      <div class="card-title">Play 8</div>
-    </div>
-    <div class="card-desc">Golf-style card game for up to 8 players. Flip, swap, and strategize your way to the lowest score. Custom AI card backs.</div>
-    <div class="card-tags">
-      <span class="tag">Up to 8 Players</span><span class="tag">Card Game</span><span class="tag">AI Art</span>
-    </div>
+    <div class="card-top"><div class="card-icon">🃏</div><div class="card-title">Play 8</div></div>
+    <div class="card-desc">Golf-style card game for up to 8 players. Flip, swap, and strategize to the lowest score. Generate any AI card back you can imagine.</div>
+    <div class="card-tags"><span class="tag">Up to 8 Players</span><span class="tag">Card Game</span><span class="tag">AI Card Backs</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="snake.html" style="--accent:#6eff8a">
-    <div class="card-top">
-      <div class="card-icon">🐍</div>
-      <div class="card-title">Snake</div>
-    </div>
-    <div class="card-desc">Eat the food, grow your snake, don't hit yourself. Classic arcade action with wrap-around walls and three difficulty levels.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">Swipe</span>
-    </div>
+  <a class="game-card" href="noodle-chaos.html" style="--accent:#6eff8a">
+    <div class="card-top"><div class="card-icon">🐍</div><div class="card-title">Noodle Chaos</div></div>
+    <div class="card-desc">Eat. Grow. Survive the madness. AI-skin the food, then warp the gameplay: fat snake, drunk drift, turbo speed, reverse controls, and more.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">AI Food</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="breakout.html" style="--accent:#60cfff">
-    <div class="card-top">
-      <div class="card-icon">🎯</div>
-      <div class="card-title">Breakout</div>
-    </div>
-    <div class="card-desc">Break all the bricks! Catch falling power-ups for a wide paddle, multi-ball madness, speed changes, and more.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">Power-Ups</span>
-    </div>
+  <a class="game-card" href="brick-basher.html" style="--accent:#60cfff">
+    <div class="card-top"><div class="card-icon">🎯</div><div class="card-title">Brick Basher</div></div>
+    <div class="card-desc">Smash every brick. Catch every power-up. AI-skin the ball, then trigger modifiers: explosive chain reactions, laser cannon, gravity pull, fireball mode.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Arcade</span><span class="tag">AI Ball</span><span class="tag">Power-Ups</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="spaceinvaders.html" style="--accent:#cc44ff">
-    <div class="card-top">
-      <div class="card-icon">👾</div>
-      <div class="card-title">Space Invaders</div>
-    </div>
-    <div class="card-desc">Defend the planet from waves of pixel aliens. Shields, escalating difficulty, and increasingly relentless alien fire.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Shooter</span><span class="tag">Waves</span>
-    </div>
+  <a class="game-card" href="alien-swarm.html" style="--accent:#cc44ff">
+    <div class="card-top"><div class="card-icon">👾</div><div class="card-title">Alien Swarm</div></div>
+    <div class="card-desc">Defend Earth. Don't miss. AI-skin your ship, then activate modifiers: horde invasions, chaos movement, boss fights, nuke bombs, and zigzag patterns.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Shooter</span><span class="tag">AI Ship</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="2048.html" style="--accent:#ffd060">
-    <div class="card-top">
-      <div class="card-icon">🔢</div>
-      <div class="card-title">2048</div>
-    </div>
-    <div class="card-desc">Slide and combine tiles to reach 2048. Deceptively simple, endlessly addictive. Full swipe support on mobile.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Puzzle</span><span class="tag">Swipe</span>
-    </div>
+  <a class="game-card" href="merge-mania.html" style="--accent:#ffd060">
+    <div class="card-top"><div class="card-icon">🔢</div><div class="card-title">Merge Mania</div></div>
+    <div class="card-desc">Slide tiles and combine them to reach 2048. AI-skin the board background, then twist it: bomb tiles, wall blockers, chaos values, undo moves, or change grid size.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Puzzle</span><span class="tag">AI Background</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="minesweeper.html" style="--accent:#ff4466">
-    <div class="card-top">
-      <div class="card-icon">💣</div>
-      <div class="card-title">Minesweeper</div>
-    </div>
-    <div class="card-desc">Find all the mines without blowing up. Easy, Medium, and Hard grids. Long-press to flag mines on mobile.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Puzzle</span><span class="tag">Strategy</span>
-    </div>
+  <a class="game-card" href="danger-grid.html" style="--accent:#ff4466">
+    <div class="card-top"><div class="card-icon">💣</div><div class="card-title">Danger Grid</div></div>
+    <div class="card-desc">Find the mines. Try not to die. AI-theme the board atmosphere, then add modifiers: x-ray vision, extra lives, countdown clock, or lucky fake mines.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Puzzle</span><span class="tag">AI Background</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="wordle.html" style="--accent:#5dd9c1">
-    <div class="card-top">
-      <div class="card-icon">🔤</div>
-      <div class="card-title">Wordle</div>
-    </div>
-    <div class="card-desc">Guess the 5-letter word in 6 tries. Color clues show what's right, what's wrong, and what's close.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Word Game</span><span class="tag">Daily</span>
-    </div>
+  <a class="game-card" href="letter-lock.html" style="--accent:#5dd9c1">
+    <div class="card-top"><div class="card-icon">🔤</div><div class="card-title">Letter Lock</div></div>
+    <div class="card-desc">Crack the 5-letter code in 6 tries. AI-set the background vibe, then challenge yourself: hard mode, speed timer, chaos mutations, or no color hints.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Word Game</span><span class="tag">AI Background</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="blackjack.html" style="--accent:#44ee88">
-    <div class="card-top">
-      <div class="card-icon">♠</div>
-      <div class="card-title">Blackjack</div>
-    </div>
-    <div class="card-desc">Classic casino blackjack with chip betting, double down, and 3:2 blackjack payouts. Start with 1000 chips.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Cards</span><span class="tag">Betting</span>
-    </div>
+  <a class="game-card" href="card-fever.html" style="--accent:#44ee88">
+    <div class="card-top"><div class="card-icon">♠</div><div class="card-title">Card Fever</div></div>
+    <div class="card-desc">Hit 21. Beat the dealer. Get paid. AI-generate any card back design you can dream up, then activate modifiers: win streaks, lucky 7 bonuses, hot dealer, auto-double.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Cards</span><span class="tag">AI Card Backs</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
-  <a class="game-card" href="memory.html" style="--accent:#ff88cc">
-    <div class="card-top">
-      <div class="card-icon">🃏</div>
-      <div class="card-title">Memory Match</div>
-    </div>
-    <div class="card-desc">Flip cards to find matching emoji pairs. Three grid sizes to test your memory — from chill 4×4 to brutal 6×6.</div>
-    <div class="card-tags">
-      <span class="tag">1 Player</span><span class="tag">Memory</span><span class="tag">Emoji</span>
-    </div>
+  <a class="game-card" href="brain-flip.html" style="--accent:#ff88cc">
+    <div class="card-top"><div class="card-icon">🃏</div><div class="card-title">Brain Flip</div></div>
+    <div class="card-desc">Find the emoji pairs before your memory fails. AI-skin the card backs, then add chaos: fog timer, card shuffling after misses, countdown pressure, or blind mode.</div>
+    <div class="card-tags"><span class="tag">1 Player</span><span class="tag">Memory</span><span class="tag">AI Card Backs</span><span class="tag">Modifiers</span></div>
     <button class="play-arrow">▶ PLAY</button>
   </a>
 
 </div>
 
 <footer>Made with ✨ &amp; Claude</footer>
-
 </body>
 </html>

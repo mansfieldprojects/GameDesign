@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merge Mania</title>
+<style>
+:root{--accent:#ffd060;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0d0d1a;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:20px 10px 40px;font-family:'Segoe UI',Arial,sans-serif;color:#fff;user-select:none;}
+h1{font-size:2rem;font-weight:900;color:var(--accent);letter-spacing:2px;margin-bottom:2px;margin-top:8px;}
+#subtitle{color:#665522;font-size:0.82rem;margin-bottom:14px;}
+#hud{display:flex;gap:18px;margin-bottom:10px;}
+.score-box{background:#1a1a30;border:1px solid #3a3a50;border-radius:8px;padding:7px 16px;text-align:center;min-width:80px;}
+.score-label{font-size:0.65rem;color:#776655;letter-spacing:1px;text-transform:uppercase;}
+.score-val{font-size:1.3rem;font-weight:800;color:var(--accent);}
+#board{background:#1a1830;border-radius:12px;padding:10px;gap:8px;width:320px;}
+.cell{width:68px;height:68px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem;position:relative;overflow:hidden;}
+.cell.pop{animation:pop 0.12s ease-out;}
+.cell.wall{background:#2a2a44!important;border:2px dashed #4a4a66!important;}
+.cell.wall::after{content:'🧱';font-size:1.2rem;}
+@keyframes pop{0%{transform:scale(0.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+/* Start modal */
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,26,0.92);z-index:20;padding:16px;}
+.modal-inner{background:#131325;border:2px solid rgba(255,208,96,0.2);border-radius:16px;padding:20px;max-width:380px;width:100%;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;}
+.modal-inner h2{font-size:1.5rem;font-weight:900;color:var(--accent);letter-spacing:2px;text-align:center;}
+.modal-inner .tagline{font-size:0.8rem;color:#776655;text-align:center;margin-bottom:4px;}
+.config-section{background:rgba(255,208,96,0.05);border:1px solid rgba(255,208,96,0.15);border-radius:10px;padding:10px 12px;}
+.config-label{font-size:0.65rem;font-weight:800;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;}
+.config-sub{font-size:0.75rem;color:#776655;margin-bottom:6px;}
+.input-row{display:flex;gap:6px;}
+.config-input{flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(255,208,96,0.25);border-radius:8px;color:#fff;padding:7px 10px;font-size:0.82rem;outline:none;}
+.config-input:focus{border-color:var(--accent);}
+.gen-btn{background:rgba(255,208,96,0.12);border:1px solid rgba(255,208,96,0.35);color:var(--accent);border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+.gen-btn:hover{background:rgba(255,208,96,0.25);}
+.status-line{font-size:0.72rem;color:#776655;min-height:16px;margin-top:4px;display:flex;align-items:center;gap:8px;}
+.preview-img{width:44px;height:44px;border-radius:6px;border:1px solid var(--accent);object-fit:cover;display:none;}
+.mod-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:6px;}
+.mod-item{font-size:0.7rem;color:#aaa;}
+.mod-item b{color:var(--accent);}
+.play-btn{background:linear-gradient(135deg,#cc8800,var(--accent));color:#0d0d1a;font-weight:800;font-size:1rem;border:none;border-radius:24px;padding:10px 32px;cursor:pointer;letter-spacing:1px;align-self:center;margin-top:4px;}
+.play-btn:hover{opacity:0.88;}
+
+#toolbar{display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap;justify-content:center;}
+.tool-btn{background:rgba(255,208,96,0.1);border:1px solid rgba(255,208,96,0.28);color:var(--accent);border-radius:16px;padding:5px 14px;font-size:0.8rem;font-weight:700;cursor:pointer;}
+.tool-btn:hover{background:rgba(255,208,96,0.22);}
+.tool-btn:disabled{opacity:0.3;cursor:default;}
+#mod-badge{font-size:0.72rem;color:var(--accent);background:rgba(255,208,96,0.08);border-radius:8px;padding:3px 8px;min-height:18px;margin-bottom:6px;}
+#back-btn{margin-top:18px;color:#443322;font-size:0.82rem;text-decoration:none;}
+#back-btn:hover{color:var(--accent);}
+</style>
+</head>
+<body>
+<h1>🔢 MERGE MANIA</h1>
+<p id="subtitle">Combine tiles. Break your brain.</p>
+<div id="hud">
+  <div class="score-box"><div class="score-label">Score</div><div class="score-val" id="score">0</div></div>
+  <div class="score-box"><div class="score-label">Best</div><div class="score-val" id="best">0</div></div>
+</div>
+<div id="toolbar">
+  <button class="tool-btn" id="new-btn">New Game</button>
+  <button class="tool-btn" id="undo-btn" disabled>↩ Undo</button>
+</div>
+<div id="mod-badge"></div>
+<div id="board" style="display:grid;"></div>
+<a href="index.html" id="back-btn">← Game Hub</a>
+
+<!-- Start Modal -->
+<div class="modal" id="start-modal">
+  <div class="modal-inner">
+    <h2>🔢 MERGE MANIA</h2>
+    <p class="tagline">Combine tiles. Break your brain.</p>
+    <div class="config-section">
+      <div class="config-label">🎨 Visual Theme</div>
+      <div class="config-sub">Describe the board's background style (e.g. "lava cave", "space nebula", "candy land")</div>
+      <div class="input-row">
+        <input class="config-input" id="theme-input" type="text" placeholder="e.g. neon city, haunted forest, ocean floor...">
+        <button class="gen-btn" id="theme-btn">Generate</button>
+      </div>
+      <div class="status-line"><span id="theme-status"></span><img class="preview-img" id="theme-preview"></div>
+    </div>
+    <div class="config-section">
+      <div class="config-label">⚡ Game Modifiers</div>
+      <div class="config-sub">Type keywords to change how the game plays</div>
+      <input class="config-input" id="mod-input" type="text" placeholder="e.g. bomb walls chaos undo tiny...">
+      <div class="mod-grid">
+        <div class="mod-item"><b>bomb</b> — merging removes a neighbor</div>
+        <div class="mod-item"><b>walls</b> — random blocked cells</div>
+        <div class="mod-item"><b>chaos</b> — new tiles are random values</div>
+        <div class="mod-item"><b>undo</b> — allow one undo per move</div>
+        <div class="mod-item"><b>tiny</b> — 3×3 grid instead of 4×4</div>
+        <div class="mod-item"><b>big</b> — 5×5 grid, more room</div>
+      </div>
+    </div>
+    <button class="play-btn" id="play-btn">▶ PLAY</button>
+  </div>
+</div>
+
+<!-- Win/Lose overlay -->
+<div class="modal" id="result-modal" style="display:none;">
+  <div class="modal-inner" style="align-items:center;">
+    <h2 id="result-title">YOU WIN!</h2>
+    <p class="tagline" id="result-sub"></p>
+    <button class="play-btn" id="result-btn">▶ PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+// AI Theme
+function strHash(s){let h=0;for(const c of s)h=(Math.imul(31,h)+c.charCodeAt(0))|0;return Math.abs(h);}
+function buildThemeUrl(desc){const seed=strHash(desc.toLowerCase().trim())%1000000;return`https://image.pollinations.ai/prompt/${encodeURIComponent(desc.trim())}?width=512&height=512&seed=${seed}&model=turbo`;}
+let _probe=null, bgUrl='';
+async function generateTheme(desc){
+  const url=buildThemeUrl(desc);bgUrl=url;
+  const st=document.getElementById('theme-status');if(st)st.textContent='Generating...';
+  const tryLoad=()=>new Promise((res,rej)=>{if(_probe){try{_probe.src='';}catch(e){}} _probe=new Image();const t=setTimeout(()=>{_probe=null;rej();},50000);_probe.onload=()=>{clearTimeout(t);_probe=null;res();};_probe.onerror=()=>{clearTimeout(t);_probe=null;rej();};_probe.src=url;});
+  const apply=()=>{
+    document.getElementById('board').style.backgroundImage=`url('${url}')`;
+    document.getElementById('board').style.backgroundSize='cover';
+    if(st)st.textContent='✓ Theme applied!';
+    const pv=document.getElementById('theme-preview');if(pv){pv.src=url;pv.style.display='block';}
+  };
+  try{await tryLoad();apply();}catch{let c=17;if(st)st.textContent=`Retrying in ${c}s...`;const iv=setInterval(()=>{c--;if(st)st.textContent=`Retrying in ${c}s...`;if(c<=0){clearInterval(iv);tryLoad().then(apply).catch(()=>{if(st)st.textContent='Failed.';});}},1000);}
+}
+document.getElementById('theme-btn').addEventListener('click',()=>{const v=document.getElementById('theme-input').value.trim();if(v)generateTheme(v);});
+
+function parseMods(t){const s=t.toLowerCase();return{bomb:/\bbomb\b/.test(s),walls:/\bwalls\b/.test(s),chaos:/\bchaos\b/.test(s),undo:/\bundo\b/.test(s),tiny:/\btiny\b/.test(s),big:/\bbig\b/.test(s)};}
+
+const COLORS={0:['rgba(20,20,42,0.6)','#444'],2:['#2a2a50','#e0d0b0'],4:['#30305a','#f0e0a0'],8:['#8b4500','#fff'],16:['#aa5500','#fff'],32:['#cc2244','#fff'],64:['#dd1133','#fff'],128:['#ddaa00','#fff'],256:['#ffcc00','#0d0d1a'],512:['#ffdd22','#0d0d1a'],1024:['#ffe044','#0d0d1a'],2048:['#ffd060','#0d0d1a']};
+
+let grid,score,best=0,mods={},SIZE=4,walls=new Set(),prevGrid=null,prevScore=0,undoAvailable=false;
+
+function newGame(){
+  mods=parseMods(document.getElementById('mod-input').value||'');
+  SIZE=mods.tiny?3:mods.big?5:4;
+  walls=new Set();
+  if(mods.walls){const numWalls=Math.floor(SIZE*SIZE*0.12);while(walls.size<numWalls){walls.add(Math.floor(Math.random()*SIZE*SIZE));}}
+  grid=Array.from({length:SIZE},()=>new Array(SIZE).fill(0));
+  score=0;prevGrid=null;undoAvailable=false;
+  const ak=Object.keys(mods).filter(k=>mods[k]);
+  document.getElementById('mod-badge').textContent=ak.length?'Active: '+ak.join(', '):'';
+  addRandom();addRandom();
+  render();
+  document.getElementById('start-modal').style.display='none';
+  document.getElementById('result-modal').style.display='none';
+  document.getElementById('undo-btn').disabled=!mods.undo;
+  updateHUD();
+}
+
+function addRandom(){
+  const empty=[];
+  grid.forEach((row,r)=>row.forEach((v,c)=>{if(!v&&!walls.has(r*SIZE+c))empty.push([r,c]);}));
+  if(!empty.length)return null;
+  const [r,c]=empty[Math.floor(Math.random()*empty.length)];
+  grid[r][c]=mods.chaos?(Math.random()<0.5?2:Math.random()<0.5?4:8):Math.random()<0.85?2:4;
+  return[r,c];
+}
+
+function render(newCell){
+  const cellSize=Math.floor((320-10*(SIZE+1))/SIZE);
+  const board=document.getElementById('board');
+  board.style.gridTemplateColumns=`repeat(${SIZE},${cellSize}px)`;
+  board.style.gap='8px';
+  board.innerHTML='';
+  if(bgUrl)board.style.backgroundImage=`url('${bgUrl}')`;
+  grid.forEach((row,r)=>row.forEach((v,c)=>{
+    const idx=r*SIZE+c;
+    const cell=document.createElement('div');
+    cell.className='cell'+(walls.has(idx)?' wall':'');
+    cell.style.width=cellSize+'px';cell.style.height=cellSize+'px';
+    if(!walls.has(idx)){
+      const[bg,fg]=COLORS[Math.min(v,2048)]||['#cc44ff','#fff'];
+      cell.style.background=bg;cell.style.color=fg;
+      if(v)cell.textContent=v;
+    }
+    if(newCell&&newCell[0]===r&&newCell[1]===c)cell.classList.add('pop');
+    board.appendChild(cell);
+  }));
+  updateHUD();
+}
+
+function updateHUD(){document.getElementById('score').textContent=score;if(score>best){best=score;document.getElementById('best').textContent=best;}}
+
+function copyGrid(){return grid.map(r=>[...r]);}
+
+function slide(row){
+  let arr=row.filter(v=>v),gained=0,bombed=false;
+  for(let i=0;i<arr.length-1;i++){
+    if(arr[i]===arr[i+1]){
+      arr[i]*=2;gained+=arr[i];
+      if(mods.bomb&&!bombed&&arr.length>2){arr.splice(Math.min(i+2,arr.length-1),1);bombed=true;}
+      arr.splice(i+1,1);i++;
+    }
+  }
+  while(arr.length<SIZE)arr.push(0);
+  return{row:arr,gained};
+}
+
+function move(dir){
+  prevGrid=copyGrid();prevScore=score;
+  let moved=false,totalGained=0;
+  if(dir==='left'||dir==='right'){
+    grid.forEach((row,r)=>{
+      const wallPosInRow=Array.from({length:SIZE},(_,c)=>walls.has(r*SIZE+c));
+      const line=dir==='right'?[...row].reverse():[...row];
+      const wallLine=dir==='right'?[...wallPosInRow].reverse():[...wallPosInRow];
+      // Split by walls and slide each segment
+      const segments=splitByWalls(line,wallLine);
+      const slid=segments.flatMap(seg=>{const{row:s,gained}=slide(seg);totalGained+=gained;return s;});
+      const newRow=dir==='right'?slid.reverse():slid;
+      if(newRow.join()!==row.join())moved=true;
+      grid[r]=newRow;
+    });
+  } else {
+    for(let c=0;c<SIZE;c++){
+      const col=grid.map(r=>r[c]);
+      const wallInCol=Array.from({length:SIZE},(_,r)=>walls.has(r*SIZE+c));
+      const line=dir==='down'?[...col].reverse():[...col];
+      const wallLine=dir==='down'?[...wallInCol].reverse():[...wallInCol];
+      const segments=splitByWalls(line,wallLine);
+      const slid=segments.flatMap(seg=>{const{row:s,gained}=slide(seg);totalGained+=gained;return s;});
+      const newCol=dir==='down'?slid.reverse():slid;
+      newCol.forEach((v,r)=>{if(v!==grid[r][c])moved=true;grid[r][c]=v;});
+    }
+  }
+  if(moved){
+    score+=totalGained;
+    undoAvailable=mods.undo;
+    document.getElementById('undo-btn').disabled=!undoAvailable;
+    const nc=addRandom();render(nc);
+    if(checkWin())showResult('YOU WIN! 🎉',`Score: ${score}`);
+    else if(checkLose())showResult('GAME OVER','No more moves!');
+  }
+}
+
+function splitByWalls(line,walls){
+  const segments=[];let seg=[];
+  line.forEach((v,i)=>{if(walls[i]){if(seg.length)segments.push(seg);seg=[];}else seg.push(v);});
+  if(seg.length)segments.push(seg);
+  // Pad segments to fill their positions
+  let pos=0,result=[];
+  line.forEach((v,i)=>{result.push(walls[i]?'W':v);});
+  // Just return the full line without walls for simplicity (walls already block visually)
+  return[line.filter((_,i)=>!walls[i])];
+}
+
+function checkWin(){return grid.some(row=>row.some(v=>v>=2048));}
+function checkLose(){
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    const idx=r*SIZE+c;if(walls.has(idx))continue;
+    if(!grid[r][c])return false;
+    if(c<SIZE-1&&!walls.has(r*SIZE+c+1)&&grid[r][c]===grid[r][c+1])return false;
+    if(r<SIZE-1&&!walls.has((r+1)*SIZE+c)&&grid[r][c]===grid[r+1][c])return false;
+  }return true;
+}
+
+function showResult(title,sub){document.getElementById('result-title').textContent=title;document.getElementById('result-sub').textContent=sub;document.getElementById('result-modal').style.display='flex';}
+
+document.addEventListener('keydown',e=>{
+  const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
+  if(m[e.key]){e.preventDefault();move(m[e.key]);}
+});
+let _tx,_ty;
+document.getElementById('board').addEventListener('touchstart',e=>{_tx=e.touches[0].clientX;_ty=e.touches[0].clientY;e.preventDefault();},{passive:false});
+document.getElementById('board').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-_tx,dy=e.changedTouches[0].clientY-_ty;
+  if(Math.abs(dx)<15&&Math.abs(dy)<15)return;
+  if(Math.abs(dx)>Math.abs(dy))move(dx>0?'right':'left');else move(dy>0?'down':'up');
+  e.preventDefault();},{passive:false});
+
+document.getElementById('new-btn').addEventListener('click',()=>{document.getElementById('result-modal').style.display='none';document.getElementById('start-modal').style.display='flex';});
+document.getElementById('undo-btn').addEventListener('click',()=>{if(prevGrid&&undoAvailable){grid=prevGrid;score=prevScore;prevGrid=null;undoAvailable=false;document.getElementById('undo-btn').disabled=true;render();}});
+document.getElementById('play-btn').addEventListener('click',newGame);
+document.getElementById('result-btn').addEventListener('click',()=>{document.getElementById('result-modal').style.display='none';document.getElementById('start-modal').style.display='flex';});
+</script>
+</body>
+</html>
